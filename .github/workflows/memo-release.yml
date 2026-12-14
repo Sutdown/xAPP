@@ -1,0 +1,130 @@
+name: Memo Android Release
+
+on:
+  push:
+    tags:
+      - 'memo-v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: memo-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 版本号只有一个来源：pubspec.yaml 的 version。tag 必须等于 memo-v<version>，
+      # 写错了直接失败 —— 应用内更新靠 tag 判断版本高低，错位会导致提示错乱。
+      - name: Verify tag matches pubspec version
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          ver="$(grep -E '^version:' apps/memo_flutter/pubspec.yaml | awk '{print $2}' | tr -d '\r')"
+          expected="memo-v-${ver}"
+          if [ "$tag" != "$expected" ]; then
+            echo "tag ($tag) 必须等于 memo-v-<pubspec version> ($expected)"
+            exit 1
+          fi
+          echo "标签与版本号一致：$tag"
+
+      # 签名密钥只从仓库 Secrets 注入：必须和手机上已装版本是同一个 keystore，
+      # 否则覆盖安装会因签名不一致失败，用户只能卸载重装（会丢本机数据）。
+      - name: Check signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MEMO_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.MEMO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MEMO_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.MEMO_STORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          test -n "$STORE_PASSWORD"
+
+      - name: Check DeepSeek secret
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: test -n "$DEEPSEEK_API_KEY"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Generate Gradle wrapper
+        working-directory: apps/memo_flutter/android
+        run: gradle wrapper --gradle-version 9.5.0 --distribution-type all
+
+      - name: Make gradlew executable
+        run: chmod +x apps/memo_flutter/android/gradlew
+
+      - name: Write signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MEMO_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.MEMO_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MEMO_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.MEMO_STORE_PASSWORD }}
+        run: |
+          mkdir -p apps/memo_flutter/android/app
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > apps/memo_flutter/android/app/release.keystore
+          cat > apps/memo_flutter/android/key.properties <<EOF
+          storeFile=release.keystore
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Flutter pub get
+        working-directory: apps/memo_flutter
+        run: flutter pub get
+
+      - name: Analyze and test
+        working-directory: apps/memo_flutter
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build release APK
+        working-directory: apps/memo_flutter
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: flutter build apk --release --dart-define=DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY"
+
+      - name: Prepare release asset
+        working-directory: apps/memo_flutter
+        run: |
+          asset="trace-${GITHUB_REF_NAME//+/_}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$asset"
+          ls -lh "$asset"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Trace ${{ github.ref_name }}
+          body: |
+            Trace Android 安装包（GitHub Actions 自动构建）。
+            版本标签：${{ github.ref_name }}
+
+            安装一次之后，在应用内「我的信息 → 检查更新」或每次启动时都会提示新版本，
+            下载完直接调起系统安装页。更新是同一签名的覆盖安装，本机已有记录和设置会保留。
+          files: apps/memo_flutter/trace-*.apk
+          fail_on_unmatched_files: true

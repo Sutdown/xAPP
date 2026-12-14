@@ -45,3 +45,7 @@ Thumbs.db
 *.pem
 .vercel
 .netlify
+
+# 本地工具数据（WorkBuddy / CodeBuddy 的会话记忆与缓存）
+.workbuddy/
+.codebuddy/

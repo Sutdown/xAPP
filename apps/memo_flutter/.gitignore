@@ -1,0 +1,62 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Widget Preview related
+.widget_preview/
+
+# 本地签名与 SDK 路径（绝不入库；CI 从 Secrets 注入）
+android/key.properties
+android/local.properties
+android/app/*.keystore
+android/app/*.jks
+android/.gradle/
+
+# 未进包的插画源图（tools/prince_assets.py 的输入；体积大，按仓库约定走单独存储）
+assets/prince/hero_boy_fox.png
+assets/prince/rose_dome.png
+assets/prince/planet_flat.png
+assets/prince/Hand_painted_*.png
+assets/prince/Isolated_hand_painted_*.png

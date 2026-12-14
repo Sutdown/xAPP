@@ -1,0 +1,371 @@
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:material_ui/material_ui.dart';
+
+import '../fmt.dart';
+import '../models.dart';
+import '../prince/icon.dart';
+import '../prince/swipe.dart';
+import '../prince/theme.dart';
+import '../settings.dart';
+import '../store.dart';
+import '../theme.dart';
+
+/// 种下（过去）
+///
+/// 和记录页的区别是"承诺 vs 想法"：记录写完就算完，待办只有做完没做完两态。
+/// 所以这里不按时间轴排，整页就是一张清单 —— 未完成在上、白卡承载；
+/// 已完成的整块沉到下面、换成米黄卡并压淡，用颜色区分"还欠着的"和"已经了结的"。
+class TodoPage extends StatefulWidget {
+  final Store store;
+  const TodoPage({super.key, required this.store});
+
+  @override
+  State<TodoPage> createState() => _TodoPageState();
+}
+
+class _TodoPageState extends State<TodoPage> {
+  final _ctrl = TextEditingController();
+  final _focus = FocusNode();
+
+  /// 当前左滑打开的那一行（保证同一时刻只开一条）
+  String? _openId;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final t = _ctrl.text.trim();
+    if (t.isEmpty) return;
+    widget.store.addTodo(t);
+    _ctrl.clear();
+    FocusScope.of(context).unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.store,
+      builder: (context, _) {
+        final open = widget.store.todos.where((e) => !e.done).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final done = widget.store.todos.where((e) => e.done).toList()
+          ..sort((a, b) =>
+              (b.doneAt ?? b.createdAt).compareTo(a.doneAt ?? a.createdAt));
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          children: [
+            _head(open.length),
+            _compose(),
+            const SizedBox(height: 20),
+            if (open.isEmpty && done.isEmpty)
+              _empty()
+            else ...[
+              if (open.isEmpty)
+                _allDoneNote()
+              else
+                ...open.map((t) => _row(t)),
+              if (done.isNotEmpty) ...[
+                const SizedBox(height: 26),
+                _doneHead(done.length),
+                const SizedBox(height: 6),
+                ...done.map((t) => _row(t)),
+              ],
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  // ---------- 页头 ----------
+
+  Widget _head(int open) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Text('种下', style: T.h2),
+              const Spacer(),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(open == 0 ? '都做完了' : '还剩 $open 项', style: T.note),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          const Text(
+            '过去答应过自己的事',
+            style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _doneHead(int n) {
+    return Row(
+      children: [
+        Text(
+          '已完成 · $n',
+          style: const TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.5),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Container(height: 1, color: P.line2)),
+        const SizedBox(width: 12),
+        GestureDetector(
+          onTap: () => widget.store.clearDoneTodos(),
+          behavior: HitTestBehavior.opaque,
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Text(
+              '清空',
+              style: TextStyle(fontSize: 11, color: P.hint, letterSpacing: 0.3),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---------- 输入 ----------
+
+  Widget _compose() {
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.only(left: 18, right: 6),
+      decoration: BoxDecoration(
+        color: P.card,
+        borderRadius: princeRadiusPill,
+        border: Border.all(color: P.creamLine, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _ctrl,
+              focusNode: _focus,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _add(),
+              style: const TextStyle(fontSize: 14, color: P.ink),
+              decoration: const InputDecoration(
+                hintText: '接下来要做什么…',
+                hintStyle: TextStyle(fontSize: 13.5, color: P.hint),
+                border: InputBorder.none,
+                isCollapsed: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _add,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(color: P.brown, shape: BoxShape.circle),
+              child: const Center(
+                child: PrinceIcon(PrinceGlyph.plus, size: 16, color: Colors.white, stroke: 2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------- 清单 ----------
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// 日期说人话：今天 / 昨天 / 年内 M/D / 跨年 YYYY/M/D
+  String _dayWord(DateTime t) {
+    final now = DateTime.now();
+    if (_sameDay(t, now)) return '今天';
+    if (_sameDay(t, now.subtract(const Duration(days: 1)))) return '昨天';
+    if (t.year == now.year) return '${t.month}/${t.day}';
+    return '${t.year}/${t.month}/${t.day}';
+  }
+
+  /// 两个时间都写出来：什么时候记下的，什么时候勾掉的。
+  /// 同一天完成只留时刻 —— 同一个日期说两遍没有信息量。
+  Widget _timeLine(Todo t) {
+    final c = t.createdAt;
+    final d = t.doneAt;
+    final parts = <String>['记于 ${_dayWord(c)} ${fmtTime(c)}'];
+    if (t.done && d != null) {
+      final sameDay = _sameDay(c, d);
+      parts.add('完成于 ${sameDay ? '' : '${_dayWord(d)} '}${fmtTime(d)}');
+    }
+    return Text(
+      parts.join(' · '),
+      style: const TextStyle(fontSize: 11, color: P.hint, letterSpacing: 0.2),
+    );
+  }
+
+  /// 一行 = 勾选圈 + 正文 + 时间旁注。
+  ///
+  /// 不再套卡：整块白卡 + 左侧缩进的分割线是「设置列表」的语法，
+  /// 清单要的是一列直接印在纸上的行。左滑露出编辑 / 删除，
+  /// 点行本身仍是勾掉 —— 那是这个页面最高频的动作。
+  Widget _row(Todo t) {
+    return SwipeRow(
+      open: _openId == t.id,
+      onOpen: () => setState(() => _openId = t.id),
+      onClose: () => setState(() => _openId = null),
+      onTap: () {
+        // 勾掉是这一页的主动作，给一下手感 —— 设置里能关
+        if (appSettings.haptics) HapticFeedback.selectionClick();
+        widget.store.toggleTodo(t.id);
+      },
+      background: P.paper,
+      actions: [
+        SwipeAction(
+          label: '编辑',
+          background: P.brownSoft,
+          foreground: P.brown,
+          onTap: () {
+            setState(() => _openId = null);
+            _edit(t);
+          },
+        ),
+        SwipeAction(
+          label: '删除',
+          background: P.roseSoft,
+          foreground: P.danger,
+          onTap: () {
+            setState(() => _openId = null);
+            widget.store.removeTodo(t.id);
+          },
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(padding: const EdgeInsets.only(top: 1), child: _box(t.done)),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.text,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.45,
+                      color: t.done ? P.ink2 : P.ink,
+                      decoration: t.done ? TextDecoration.lineThrough : null,
+                      decorationColor: P.faint,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  _timeLine(t),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 勾选框：空圈 → 实心暖棕 + 白勾，160ms 过渡，勾掉的瞬间有回馈
+  Widget _box(bool done) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: done ? P.brown : Colors.transparent,
+        border: Border.all(color: done ? P.brown : P.faint, width: 1.3),
+      ),
+      child: done
+          ? const Center(
+              child: PrinceIcon(PrinceGlyph.check, size: 10, color: Colors.white, stroke: 2.4),
+            )
+          : null,
+    );
+  }
+
+  Widget _allDoneNote() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 26),
+      child: Column(
+        children: [
+          const Text(
+            '手头的事都清空了',
+            style: TextStyle(fontSize: 13.5, color: P.ink2, letterSpacing: 0.3),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            '再写一件，明天就有着落',
+            style: TextStyle(fontSize: 11.5, color: P.hint),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _empty() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 46),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(color: P.cream, shape: BoxShape.circle),
+            child: const Center(
+              child: PrinceIcon(PrinceGlyph.checkBox, size: 25, color: P.gold, stroke: 1.4),
+            ),
+          ),
+          const SizedBox(height: 15),
+          const Text('还没有待办', style: TextStyle(fontSize: 13.5, color: P.ink2)),
+          const SizedBox(height: 7),
+          const Text(
+            '想做的事先记一笔，做完再勾掉',
+            style: TextStyle(fontSize: 11.5, color: P.hint),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------- 编辑 ----------
+
+  Future<void> _edit(Todo t) async {
+    final c = TextEditingController(text: t.text);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('编辑待办'),
+        content: TextField(
+          controller: c,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 4,
+          decoration: const InputDecoration(hintText: '要做什么'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+        ],
+      ),
+    );
+    final v = c.text.trim();
+    c.dispose();
+    if (ok == true && v.isNotEmpty) widget.store.updateTodo(t.id, v);
+  }
+}

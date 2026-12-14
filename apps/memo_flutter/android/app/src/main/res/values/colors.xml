@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 自适应图标背景：纯白，让中央头像像徽章一样浮起来 -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- 启动屏底色，与顶部黑色标题栏衔接，避免白屏闪烁 -->
+    <color name="launch_bg">#0B0B0B</color>
+</resources>
