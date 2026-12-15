@@ -69,6 +69,16 @@ jobs:
         with:
           gradle-version: '9.5.0'
 
+      # settings.gradle.kts 要从 local.properties 读 flutter.sdk；
+      # CI 检出的仓库里没有这个文件（本地才会生成），所以在生成 wrapper 前补上。
+      - name: Write local.properties
+        run: |
+          cat > apps/memo_flutter/android/local.properties <<EOF
+          sdk.dir=${ANDROID_SDK_ROOT:-${ANDROID_HOME}}
+          flutter.sdk=${FLUTTER_ROOT:-$(dirname "$(dirname "$(which flutter)")")}
+          EOF
+          sed 's/=.*/=<set>/' apps/memo_flutter/android/local.properties
+
       - name: Generate Gradle wrapper
         working-directory: apps/memo_flutter/android
         run: gradle wrapper --gradle-version 9.5.0 --distribution-type all
