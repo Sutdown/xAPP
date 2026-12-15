@@ -2,7 +2,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../fmt.dart';
-import '../prince/card.dart';
+import '../prince/paper.dart';
 import '../prince/theme.dart';
 import '../settings.dart';
 import '../theme.dart';
@@ -12,9 +12,12 @@ import '../theme.dart';
 /// 只放「从哪开始」和「怎么看」两类。导出备份、清空数据仍然留在
 /// 「我的信息」—— 那边有头像和资料，是同一个上下文；两部分都摆进这里，
 /// 人就会分不清「改显示」和「动数据」哪一下是安全的。
+///
+/// 版式是纸面排版：不加白卡外壳，分组靠暖棕眉题 + 1px 细线，
+/// 选项用文字页签（暖棕短横线标选中），和记录页、底栏是同一套语法。
 class SettingsPage extends StatelessWidget {
   /// 与 pubspec.yaml 的 version 同步
-  static const _version = '0.2.0+2';
+  static const _version = '0.2.2+4';
 
   const SettingsPage({super.key});
 
@@ -34,54 +37,40 @@ class SettingsPage extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
             ),
             const SizedBox(height: 26),
-            const PrinceSection('偏好'),
-            PrinceCard(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
-              child: Column(
-                children: [
-                  _block(
-                    '启动时打开',
-                    hint: '下次启动生效',
-                    _seg(['种下', '记录', '生长'], s.startTab, (i) {
-                      if (s.haptics) HapticFeedback.selectionClick();
-                      s.setStartTab(i);
-                    }),
-                  ),
-                  _divider(),
-                  _block(
-                    '时间格式',
-                    _seg(['24 小时', '12 小时'], s.hour12 ? 1 : 0, (i) {
-                      final v = i == 1;
-                      if (s.haptics) HapticFeedback.selectionClick();
-                      s.setHour12(v);
-                      // 全局开关立刻生效，不用重启
-                      use12Hour = v;
-                    }),
-                  ),
-                  _divider(),
-                  _row(
-                    '轻触反馈',
-                    hint: '勾选和保存时轻震一下',
-                    _switch(s.haptics, (v) {
-                      s.setHaptics(v);
-                      if (v) HapticFeedback.selectionClick();
-                    }),
-                  ),
-                ],
-              ),
+            const PrinceOverline('偏好'),
+            _block(
+              '启动时打开',
+              hint: '下次启动生效',
+              PrinceTextTabs(['种下', '记录', '生长'], index: s.startTab, onTap: (i) {
+                if (s.haptics) HapticFeedback.selectionClick();
+                s.setStartTab(i);
+              }),
             ),
-            const SizedBox(height: 26),
-            const PrinceSection('关于'),
-            PrinceCard(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 2),
-              child: Column(
-                children: [
-                  _row('版本', _value(_version.replaceFirst('+', ' · '))),
-                  _divider(),
-                  _row('数据', _value('只在这台设备')),
-                ],
-              ),
+            const PrinceHairline(),
+            _block(
+              '时间格式',
+              PrinceTextTabs(['24 小时', '12 小时'], index: s.hour12 ? 1 : 0, onTap: (i) {
+                final v = i == 1;
+                if (s.haptics) HapticFeedback.selectionClick();
+                s.setHour12(v);
+                // 全局开关立刻生效，不用重启
+                use12Hour = v;
+              }),
             ),
+            const PrinceHairline(),
+            _row(
+              '轻触反馈',
+              hint: '勾选和保存时轻震一下',
+              _switch(s.haptics, (v) {
+                s.setHaptics(v);
+                if (v) HapticFeedback.selectionClick();
+              }),
+            ),
+            const SizedBox(height: 28),
+            const PrinceOverline('关于'),
+            _row('版本', _value(_version.replaceFirst('+', ' · '))),
+            const PrinceHairline(),
+            _row('数据', _value('只在这台设备')),
             const SizedBox(height: 30),
             const Center(
               child: Text(
@@ -95,11 +84,10 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// 竖排一块：标签在上、控件在下。分段按钮需要整行宽度，
-  /// 和三选项挤在标签右边会被压成三个小方块。
+  /// 竖排一块：标签在上、选项在下。页签整行展开，不用挤在标签右边。
   Widget _block(String label, Widget control, {String? hint}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.only(top: 13, bottom: 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -107,7 +95,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 13, color: P.ink2, letterSpacing: 0.4),
+                style: const TextStyle(fontSize: 13.5, color: P.ink, letterSpacing: 0.2),
               ),
               const Spacer(),
               if (hint != null)
@@ -117,7 +105,6 @@ class SettingsPage extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
           control,
         ],
       ),
@@ -159,51 +146,7 @@ class SettingsPage extends StatelessWidget {
         style: const TextStyle(fontSize: 12, color: P.hint, letterSpacing: 0.3),
       );
 
-  Widget _divider() => const Divider(height: 1, thickness: 1, color: P.line);
-
-  /// 分段：选中那颗暖棕实心，其余透明。和足迹页顶部的「按月 / 按年」同一套。
-  Widget _seg(List<String> labels, int index, ValueChanged<int> onTap) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: P.creamCard,
-        borderRadius: princeRadiusPill,
-        border: Border.all(color: P.creamLine, width: 1),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => onTap(i),
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: i == index ? P.brown : Colors.transparent,
-                    borderRadius: princeRadiusPill,
-                  ),
-                  child: Center(
-                    child: Text(
-                      labels[i],
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        letterSpacing: 0.4,
-                        color: i == index ? Colors.white : P.ink2,
-                        fontWeight: i == index ? FontWeight.w500 : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// 开关：自己画。Material 的 Switch 是 52×32 的圆角矩形块，
-  /// 摆在这张纸上像一枚贴上去的系统控件。
+  /// 开关：自己画。比系统 Switch 小一圈、用暖棕色，摆在纸上不抢戏。
   Widget _switch(bool on, ValueChanged<bool> onChanged) {
     return GestureDetector(
       onTap: () => onChanged(!on),
@@ -211,9 +154,9 @@ class SettingsPage extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOut,
-        width: 44,
-        height: 26,
-        padding: const EdgeInsets.all(3),
+        width: 40,
+        height: 22,
+        padding: const EdgeInsets.all(2.5),
         decoration: BoxDecoration(
           color: on ? P.brown : P.track,
           borderRadius: princeRadiusPill,
@@ -223,8 +166,8 @@ class SettingsPage extends StatelessWidget {
           curve: Curves.easeOut,
           alignment: on ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(
-            width: 20,
-            height: 20,
+            width: 17,
+            height: 17,
             decoration: const BoxDecoration(color: P.card, shape: BoxShape.circle),
           ),
         ),

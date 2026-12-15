@@ -272,11 +272,11 @@ class SkillsPage extends StatelessWidget {
   }
 }
 
-/// 米黄月进度卡
+/// 米黄月进度条
 ///
-/// 只报一个数：这个月记了几个节点。原来带「/ 12」目标和进度条，
-/// 但目标值是编的，进度条只是在为一个虚构的标准服务 —— 去掉之后
-/// 这块就变成单纯的月计数，读起来更实。
+/// 只报一个数：这个月记了几个节点。整页只在页头出现一次星球插画 ——
+/// 这里不再放第二张图（玫瑰已挪到种下页页头），数字靠右对齐，
+/// 像书页边上的页码，安静地报一个数。
 class _MonthHero extends StatelessWidget {
   final Store store;
   const _MonthHero({required this.store});
@@ -291,38 +291,40 @@ class _MonthHero extends StatelessWidget {
     return PrinceCard(
       color: P.cream,
       borderColor: P.cream,
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(16, 11, 16, 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '这个月专注',
-                  style: TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.4),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    // 98px 高的卡只为报一个数，数字不必撑到 30 —— 冠词已经说清它是什么
-                    Text('$count', style: T.number.copyWith(fontSize: 24)),
-                    const SizedBox(width: 4),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 1),
-                      child: Text(
-                        '个节点',
-                        style: TextStyle(fontSize: 11.5, color: P.ink2),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '这个月专注',
+                style: TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.4),
+              ),
+              SizedBox(height: 5),
+              Text(
+                '记下节点，不是赶进度',
+                style: TextStyle(fontSize: 10.5, color: P.hint, letterSpacing: 0.2),
+              ),
+            ],
           ),
-          const PrinceArt(PrinceArt.rose, height: 40),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('$count', style: T.number.copyWith(fontSize: 26)),
+              const SizedBox(width: 4),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 1),
+                child: Text(
+                  '个节点',
+                  style: TextStyle(fontSize: 11.5, color: P.ink2),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -214,15 +214,15 @@ class TraceDrawer extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        // 三等分 + 固定 18 间距。原来用 spaceBetween：每个月历的列数不一样，
-        // 撑满整行之后剩余空间全落进间隙里，三个月之间会空出四十多像素，
-        // 看着像三块互不相干的表。分成等宽、间距写死，节奏才连得上。
+        // 按每个月的实际列宽自然排开，月与月之间只留 14px：
+        // 三等分时列数少的月份右侧会多出一截空白，再加 18px 间距，
+        // 三个月看着像三块互不相干的表。自然宽度排在一起，节奏才连得上。
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var i = 0; i < months.length; i++) ...[
-              if (i > 0) const SizedBox(width: 18),
-              Expanded(child: _miniMonth(months[i], counts, now)),
+              if (i > 0) const SizedBox(width: 14),
+              _miniMonth(months[i], counts, now),
             ],
           ],
         ),

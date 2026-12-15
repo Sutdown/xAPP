@@ -11,6 +11,7 @@ import '../models.dart';
 import '../prince/art.dart';
 import '../prince/card.dart';
 import '../prince/icon.dart';
+import '../prince/paper.dart';
 import '../prince/theme.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -31,27 +32,21 @@ class MePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             _header(context, p, initial),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             _stats(),
-            const SizedBox(height: 24),
-            const PrinceSection('资料'),
-            PrinceCard(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _pair('城市', p.city, '方向', p.field),
-                  if (p.site.isNotEmpty) ...[
-                    const SizedBox(height: 13),
-                    Container(height: 1, color: P.line),
-                    const SizedBox(height: 12),
-                    _linkRow(context, p.site),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            const PrinceSection('设置'),
+            const SizedBox(height: 26),
+            const PrinceOverline('资料'),
+            const SizedBox(height: 7),
+            _pair('城市', p.city, '方向', p.field),
+            if (p.site.isNotEmpty) ...[
+              const SizedBox(height: 13),
+              const PrinceHairline(),
+              const SizedBox(height: 11),
+              _linkRow(context, p.site),
+            ],
+            const SizedBox(height: 28),
+            const PrinceOverline('设置'),
+            const SizedBox(height: 2),
             PrinceTile(PrinceGlyph.person, '编辑个人资料', onTap: () => _editProfile(context)),
             PrinceTile(PrinceGlyph.spark, '检查更新', onTap: () => _checkUpdates(context)),
             PrinceTile(PrinceGlyph.download, '导出备份', onTap: () => _export(context)),
@@ -87,18 +82,22 @@ class MePage extends StatelessWidget {
     );
   }
 
-  /// 三个数字：记录 / 天数 / 里程碑。参考图里那排 24 · 7 · 12
+  /// 三个数字：记录 / 天数 / 里程碑。像页眉下的一条统计栏，
+  /// 上下各一条细线，不套卡片 —— 它和资料、设置是同一张纸上的内容。
   Widget _stats() {
     final days = store.entries.map((e) => '${e.ts.year}-${e.ts.month}-${e.ts.day}').toSet().length;
     final marks = store.skills.fold<int>(0, (n, s) => n + s.breakthroughs);
-    return PrinceCard(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: P.line), bottom: BorderSide(color: P.line)),
+      ),
       child: Row(
         children: [
           Expanded(child: _stat('${store.entries.length}', '记录')),
-          Container(width: 1, height: 30, color: P.line),
+          Container(width: 1, height: 26, color: P.line),
           Expanded(child: _stat('$days', '天数')),
-          Container(width: 1, height: 30, color: P.line),
+          Container(width: 1, height: 26, color: P.line),
           Expanded(child: _stat('$marks', '里程碑')),
         ],
       ),
@@ -136,7 +135,7 @@ class MePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                p.name.isEmpty ? '—' : p.name,
+                p.name.isEmpty ? '还没有名字' : p.name,
                 style: const TextStyle(fontSize: 18, color: C.ink, letterSpacing: 0.8),
               ),
               if (p.motto.isNotEmpty) ...[
@@ -391,10 +390,8 @@ class MePage extends StatelessWidget {
           Text(label, style: const TextStyle(fontSize: 11, color: C.hint, letterSpacing: 0.8)),
           const SizedBox(height: 7),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13),
             decoration: const BoxDecoration(
-              color: P.blueSoft,
-              borderRadius: cardRadius,
+              border: Border(bottom: BorderSide(color: P.line2)),
             ),
             child: TextField(
               controller: ctrl,
@@ -403,8 +400,10 @@ class MePage extends StatelessWidget {
                 hintText: hint,
                 hintStyle: const TextStyle(color: C.hint, fontSize: 13),
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 isCollapsed: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                contentPadding: const EdgeInsets.symmetric(vertical: 11),
               ),
             ),
           ),
@@ -441,7 +440,7 @@ class MePage extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('清空数据'),
-        content: const Text('记录和能力会恢复成初始示例，此操作不可撤销。'),
+        content: const Text('记录、待办、能力和资料会全部清空，此操作不可撤销。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('清空')),

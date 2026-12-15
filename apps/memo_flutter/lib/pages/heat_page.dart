@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import '../prince/art.dart';
-import '../prince/card.dart';
 import '../prince/heat.dart';
 import '../prince/icon.dart';
+import '../prince/paper.dart';
 import '../prince/tag.dart';
 import '../prince/theme.dart';
 import '../store.dart';
@@ -12,11 +12,13 @@ import '../theme.dart';
 
 /// 足迹 · 统计
 ///
-/// 从侧栏「近半年」格子区点进来的子页。两种时间尺度：
+/// 从侧栏「近三个月」格子区点进来的子页。两种时间尺度：
 /// - 按月：一整月的日期热力格（一列一周、一行一天），点某一天看当天写了什么；
 /// - 按年：年度汇总（条数 / 天数 / 最长连续）+ 每月条数的横向条形图。
 ///
-/// 配色沿用 [heatColor] 四档暖棕，和侧栏 mini 月历同一套含义。
+/// 纸面排版：不加圆角卡片外壳，分组靠暖棕眉题 + 细线；
+/// 切换用文字页签（和底栏同一套短横线）；月历格子压成小圆角方印，
+/// 不再是一块块圆角 App 磁贴。配色沿用 [heatColor] 四档暖棕。
 /// 未来日期不画格、未来月份不出条 —— 没有发生的时间不该占版面。
 class HeatPage extends StatefulWidget {
   final Store store;
@@ -101,8 +103,14 @@ class _HeatPageState extends State<HeatPage> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
             _head(),
-            Center(child: _segmented()),
-            const SizedBox(height: 18),
+            const SizedBox(height: 2),
+            PrinceTextTabs(
+              const ['按月', '按年'],
+              index: _byYear ? 1 : 0,
+              center: true,
+              onTap: (i) => setState(() => _byYear = i == 1),
+            ),
+            const SizedBox(height: 14),
             if (_byYear) ..._yearView(counts) else ..._monthView(counts),
           ],
         );
@@ -117,8 +125,9 @@ class _HeatPageState extends State<HeatPage> {
   /// 那颗星球上唯一需要每天照顾的东西。
   Widget _head() {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           const Expanded(
             child: Column(
@@ -133,51 +142,8 @@ class _HeatPageState extends State<HeatPage> {
               ],
             ),
           ),
-          const PrinceArt(PrinceArt.rose, height: 66),
+          const PrinceArt(PrinceArt.rose, height: 62),
         ],
-      ),
-    );
-  }
-
-  // ---------- 顶部切换：按月 / 按年 ----------
-
-  Widget _segmented() {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: P.card,
-        borderRadius: princeRadiusPill,
-        border: Border.all(color: P.cardLine, width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _segItem('按月', !_byYear, () => setState(() => _byYear = false)),
-          _segItem('按年', _byYear, () => setState(() => _byYear = true)),
-        ],
-      ),
-    );
-  }
-
-  Widget _segItem(String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? P.brown : Colors.transparent,
-          borderRadius: princeRadiusPill,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: 0.4,
-            color: active ? Colors.white : P.ink2,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-          ),
-        ),
       ),
     );
   }
@@ -252,9 +218,15 @@ class _HeatPageState extends State<HeatPage> {
         onPrev: canPrev ? () => _moveMonth(-1) : null,
         onNext: canNext ? () => _moveMonth(1) : null,
       ),
-      const SizedBox(height: 14),
-      _monthPaper(counts, lastVisible, isThisMonth ? now.day : -1),
-      const SizedBox(height: 14),
+      const SizedBox(height: 10),
+      const PrinceHairline(),
+      const SizedBox(height: 9),
+      _weekHeader(),
+      const SizedBox(height: 7),
+      ..._monthGrid(counts, lastVisible, isThisMonth ? now.day : -1),
+      const SizedBox(height: 11),
+      const PrinceHairline(),
+      const SizedBox(height: 10),
       Row(
         children: [
           Text(
@@ -270,25 +242,6 @@ class _HeatPageState extends State<HeatPage> {
     ];
   }
 
-  /// 一整月的日历纸：周表头和格子装进同一张米黄卡。
-  /// 分开摆的时候，表头和格子在纸面上是两片，读之前得先自己对齐；
-  /// 装进一张纸，它才是一张月历，而不是一堆色块。
-  Widget _monthPaper(Map<DateTime, int> counts, int lastVisible, int today) {
-    return PrinceCard(
-      color: P.creamCard,
-      borderColor: P.creamLine,
-      padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _weekHeader(),
-          const SizedBox(height: 10),
-          ..._monthGrid(counts, lastVisible, today),
-        ],
-      ),
-    );
-  }
-
   Widget _weekHeader() {
     const names = ['一', '二', '三', '四', '五', '六', '日'];
     return Row(
@@ -296,7 +249,7 @@ class _HeatPageState extends State<HeatPage> {
         for (var i = 0; i < 7; i++)
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(right: i == 6 ? 0 : 6),
+              padding: EdgeInsets.only(right: i == 6 ? 0 : 5),
               child: Center(
                 child: Text(
                   names[i],
@@ -315,14 +268,14 @@ class _HeatPageState extends State<HeatPage> {
     final out = <Widget>[];
 
     for (var r = 0; r < rows; r++) {
-      if (r > 0) out.add(const SizedBox(height: 8));
+      if (r > 0) out.add(const SizedBox(height: 5));
       out.add(
         Row(
           children: [
             for (var c = 0; c < 7; c++)
               Expanded(
                 child: Padding(
-                  padding: EdgeInsets.only(right: c == 6 ? 0 : 6),
+                  padding: EdgeInsets.only(right: c == 6 ? 0 : 5),
                   child: _dayCell(r * 7 + c - offset + 1, lastVisible, today, counts),
                 ),
               ),
@@ -345,14 +298,19 @@ class _HeatPageState extends State<HeatPage> {
         sel.day == day;
     final isToday = day == today;
 
+    // 选中：暖棕细框（深色格上换金，保证看得见）；今天：金框。
+    // 边框细、圆角小 —— 像日历上圈出来的一天，不是圆角磁贴。
     final Color borderColor;
+    final double borderWidth;
     if (isSelected) {
-      // 选中是「你正在看这一天」，和记了几条无关 —— 统一暖棕
-      borderColor = P.brown;
+      borderColor = n >= 3 ? P.gold : P.brown;
+      borderWidth = 1.5;
     } else if (isToday) {
       borderColor = P.gold;
+      borderWidth = 1.2;
     } else {
       borderColor = Colors.transparent;
+      borderWidth = 1;
     }
 
     return AspectRatio(
@@ -363,8 +321,8 @@ class _HeatPageState extends State<HeatPage> {
         child: Container(
           decoration: BoxDecoration(
             color: heatColor(n),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: borderColor, width: isSelected ? 1.8 : 1.2),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: borderColor, width: borderWidth),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -384,8 +342,8 @@ class _HeatPageState extends State<HeatPage> {
   Widget _dayDetail(Map<DateTime, int> counts) {
     final sel = _selectedDay;
     if (sel == null) {
-      return const PrinceCard(
-        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 14),
         child: Text(
           '点日历上的一天，看看那天写了什么',
           textAlign: TextAlign.center,
@@ -399,49 +357,51 @@ class _HeatPageState extends State<HeatPage> {
         .toList()
       ..sort((a, b) => b.ts.compareTo(a.ts));
 
-    return PrinceCard(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text(
-                '${sel.month} 月 ${sel.day} 日 · ${_weekName(sel)}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: P.ink,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              '${sel.month} 月 ${sel.day} 日 · ${_weekName(sel)}',
+              style: const TextStyle(
+                fontSize: 14,
+                color: P.ink,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
               ),
-              const Spacer(),
-              Text(
-                dayEntries.isEmpty ? '没有记录' : '${dayEntries.length} 条',
-                style: const TextStyle(fontSize: 11, color: P.ink2),
-              ),
-            ],
-          ),
-          if (dayEntries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 14, bottom: 12),
-              child: Text(
-                '这天没有写下什么。',
-                style: TextStyle(fontSize: 12.5, color: P.hint, height: 1.5),
-              ),
-            )
-          else
-            for (final e in dayEntries) _detailRow(e),
-        ],
-      ),
+            ),
+            const Spacer(),
+            Text(
+              dayEntries.isEmpty ? '没有记录' : '${dayEntries.length} 条',
+              style: const TextStyle(fontSize: 11, color: P.ink2),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (dayEntries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 8, bottom: 6),
+            child: Text(
+              '这天没有写下什么。',
+              style: TextStyle(fontSize: 12.5, color: P.hint, height: 1.5),
+            ),
+          )
+        else
+          for (final e in dayEntries) _detailRow(e),
+      ],
     );
   }
 
   Widget _detailRow(Entry e) {
     final hm =
         '${e.ts.hour.toString().padLeft(2, '0')}:${e.ts.minute.toString().padLeft(2, '0')}';
-    return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 6),
+    return Container(
+      padding: const EdgeInsets.only(top: 11, bottom: 9),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: P.line)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -517,49 +477,33 @@ class _HeatPageState extends State<HeatPage> {
         onPrev: canPrev ? () => _moveYear(-1) : null,
         onNext: canNext ? () => _moveYear(1) : null,
       ),
-      const SizedBox(height: 14),
-      PrinceCard(
-        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-        child: Row(
-          children: [
-            _statCell('$total', '条记录'),
-            _vDivider(),
-            _statCell('$activeDays', '天有记录'),
-            _vDivider(),
-            _statCell('$streak', '最长连续'),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      PrinceCard(
-        padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Text(
-                  '每月记录',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: P.ink2,
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  maxMonth < 12 ? '1–$maxMonth 月' : '全年',
-                  style: const TextStyle(fontSize: 10.5, color: P.hint, letterSpacing: 0.3),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            for (var m = 1; m <= maxMonth; m++) _monthBar(m, months[m], peak, m == now.month && _year == now.year),
-          ],
-        ),
-      ),
+      const SizedBox(height: 12),
+      _statsStrip(total, activeDays, streak),
+      const SizedBox(height: 24),
+      PrinceOverline(maxMonth < 12 ? '每月记录 · 1–$maxMonth 月' : '每月记录 · 全年'),
+      const SizedBox(height: 8),
+      for (var m = 1; m <= maxMonth; m++)
+        _monthBar(m, months[m], peak, m == now.month && _year == now.year),
     ];
+  }
+
+  /// 年度三个数：上下各一条细线，直接坐在纸上，不套白卡
+  Widget _statsStrip(int total, int activeDays, int streak) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: P.line), bottom: BorderSide(color: P.line)),
+      ),
+      child: Row(
+        children: [
+          _statCell('$total', '条记录'),
+          _vDivider(),
+          _statCell('$activeDays', '天有记录'),
+          _vDivider(),
+          _statCell('$streak', '最长连续'),
+        ],
+      ),
+    );
   }
 
   Widget _statCell(String value, String label) {
@@ -605,26 +549,28 @@ class _HeatPageState extends State<HeatPage> {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: Container(
-              height: 8,
-              decoration: BoxDecoration(
-                color: P.track,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: count == 0
-                  ? null
-                  : FractionallySizedBox(
+            // 没记录的月份只留一条极细的纸痕，不铺 4px 空轨道 ——
+            // 十一个月的空条并排时会变成一排灰条，压过真正有数据的那一行
+            child: count == 0
+                ? const PrinceHairline(color: P.line)
+                : Container(
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: P.track,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                    child: FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: ratio,
                       heightFactor: 1,
                       child: Container(
                         decoration: BoxDecoration(
                           color: isCurrentMonth ? P.gold : P.brown,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
-            ),
+                  ),
           ),
           const SizedBox(width: 10),
           SizedBox(

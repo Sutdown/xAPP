@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../fmt.dart';
 import '../models.dart';
+import '../prince/art.dart';
 import '../prince/icon.dart';
 import '../prince/swipe.dart';
 import '../prince/theme.dart';
@@ -84,27 +85,45 @@ class _TodoPageState extends State<TodoPage> {
 
   // ---------- 页头 ----------
 
+  /// 页头右侧的玫瑰：小王子的那朵玫瑰，也是「种下」这件事的来处 ——
+  /// 答应过自己的事，和每天浇灌的那朵花是同一种照料。
+  /// 原来长在生长页的月卡上，现在挪到这里，生长页只留页头的星球。
   Widget _head(int open) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Text('种下', style: T.h2),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(open == 0 ? '都做完了' : '还剩 $open 项', style: T.note),
-              ),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('种下', style: T.h2),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(open == 0 ? '都做完了' : '还剩 $open 项', style: T.note),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                const Text(
+                  '过去答应过自己的事',
+                  style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 7),
-          const Text(
-            '过去答应过自己的事',
-            style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
+          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(right: 2, bottom: 2),
+            child: Transform.rotate(
+              angle: 0.05,
+              child: const PrinceArt(PrinceArt.rose, height: 58),
+            ),
           ),
         ],
       ),

@@ -8,6 +8,14 @@ import 'models.dart';
 class Store extends ChangeNotifier {
   static const _key = 'shouji.v1';
 
+  /// 数据格式版本。2 = 示例数据缩到每页 1 条引导；
+  /// 旧版本（没有 schema）的设备升级时会清掉 e1–e8 / s1–s4 / t1–t4 这批示例。
+  static const _schema = 2;
+
+  static const _legacyEntryIds = {'e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8'};
+  static const _legacySkillIds = {'s1', 's2', 's3', 's4'};
+  static const _legacyTodoIds = {'t1', 't2', 't3', 't4'};
+
   List<Entry> entries = [];
   List<Skill> skills = [];
   List<Todo> todos = [];
@@ -25,11 +33,12 @@ class Store extends ChangeNotifier {
       raw = null;
     }
     if (raw == null) {
-      _seed();
+      _seedGuide();
       await save();
       notifyListeners();
       return;
     }
+    var dirty = false;
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       entries = (m['entries'] as List).map((e) => Entry.fromJson(e as Map<String, dynamic>)).toList();
@@ -42,67 +51,86 @@ class Store extends ChangeNotifier {
       }
       final t = (m['tags'] as List?)?.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
       if (t != null && t.isNotEmpty) tags = t;
+      if ((m['schema'] as num?)?.toInt() != _schema) {
+        _stripLegacy();
+        dirty = true;
+      }
     } catch (_) {
-      _seed();
+      _seedGuide();
+      dirty = true;
     }
+    if (dirty) await save();
     notifyListeners();
   }
 
-  void _seed() {
+  /// 新安装 / 清空后，每页只留 1 条引导示例：
+  /// 记录 1 条、待办 1 条、能力 1 项带 1 个节点，内容本身就是操作说明。
+  void _seedGuide() {
+    tags = ['日常', '学习', '想法'];
+    entries = [_guideEntry()];
+    skills = [_guideSkill()];
+    todos = [_guideTodo()];
+    profile = Profile(name: '', motto: '', site: '', city: '', field: '');
+  }
+
+  Entry _guideEntry() {
+    return Entry(
+      id: 'guide-entry',
+      ts: DateTime.now(),
+      text: '写下此刻的想法，点开这一条可以编辑或删除。',
+      tag: '想法',
+    );
+  }
+
+  Skill _guideSkill() {
     final now = DateTime.now();
-    DateTime back(int days, int hour) {
-      final d = now.subtract(Duration(days: days));
-      return DateTime(d.year, d.month, d.day, hour, 20);
+    return Skill(
+      id: 'guide-skill',
+      name: '想练的一项能力',
+      percent: 20,
+      note: '',
+      nodes: [
+        Node(
+          id: 'guide-node',
+          date: DateTime(now.year, now.month, now.day),
+          level: 1,
+          note: '点标题看全部节点；长按可改这项',
+        ),
+      ],
+    );
+  }
+
+  Todo _guideTodo() {
+    return Todo(
+      id: 'guide-todo',
+      text: '左滑可以编辑或删除这一项；点左边圆圈表示做完',
+      createdAt: DateTime.now(),
+    );
+  }
+
+  /// 升级迁移：只删旧版预置示例（id 精确匹配），用户自己写的内容和资料原样留着；
+  /// 资料若仍完全是旧版默认值（江舟 / 北京 / CS · AI …）才清空，改过就保留。
+  /// 清完后某页为空则补上一条新的引导示例，让升级后也有东西可看。
+  void _stripLegacy() {
+    entries.removeWhere((e) => _legacyEntryIds.contains(e.id));
+    skills.removeWhere((s) => _legacySkillIds.contains(s.id));
+    todos.removeWhere((t) => _legacyTodoIds.contains(t.id));
+
+    final p = profile;
+    final isLegacyProfile = p.name == '江舟' &&
+        p.motto == '慢慢来，比较快。' &&
+        p.site == 'https://shutdown.github.io' &&
+        p.city == '北京' &&
+        p.field == 'CS · AI';
+    if (isLegacyProfile) {
+      final avatar = p.avatar;
+      profile = Profile(name: '', motto: '', site: '', city: '', field: '')
+        ..avatar = avatar;
     }
 
-    tags = ['日常', '学习', '想法'];
-    entries = [
-      Entry(id: 'e1', ts: back(0, 8), text: '早起跑了三公里，脑子比昨天清醒不少。', tag: '日常'),
-      Entry(id: 'e2', ts: back(0, 11), text: '读完 LevelDB 的 SSTable 压缩逻辑，补了一段笔记。', tag: '学习'),
-      Entry(id: 'e3', ts: back(0, 21), text: '能力页想按节点记录日期，这样翻回去能看见节奏。', tag: '想法'),
-      Entry(id: 'e4', ts: back(1, 22), text: '把博客的图片灯箱调完了，点开不再跳页。', tag: '日常'),
-      Entry(id: 'e5', ts: back(4, 20), text: 'C++ 手写 vector 的扩容策略，两次拷贝终于调对。', tag: '学习'),
-      Entry(id: 'e6', ts: back(9, 23), text: '周记拖到周日晚上才写，下次得改。', tag: '想法'),
-      Entry(id: 'e7', ts: back(21, 19), text: '这个月效率明显比上个月好，早上那两小时最值钱。', tag: '日常'),
-      Entry(id: 'e8', ts: back(52, 21), text: '开始整理这一年的学习笔记，发现缺的东西比想象多。', tag: '想法'),
-    ];
-
-    skills = [
-      Skill(id: 's1', name: 'AI 工程', percent: 72, note: '跑通 RAG 检索链路', nodes: [
-        Node(id: 's1n1', date: back(46, 20), level: 1, note: '装好本地推理环境'),
-        Node(id: 's1n2', date: back(30, 20), level: 1, note: '写完第一个 embedding 管道'),
-        Node(id: 's1n3', date: back(18, 20), level: 2, note: '首次跑通完整 RAG 检索'),
-        Node(id: 's1n4', date: back(6, 20), level: 1, note: '补上分块策略对比'),
-      ]),
-      Skill(id: 's2', name: '专注力', percent: 58, note: '单次 90 分钟无打断', nodes: [
-        Node(id: 's2n1', date: back(35, 20), level: 1, note: '试番茄钟，效果一般'),
-        Node(id: 's2n2', date: back(20, 20), level: 2, note: '连续一周早上不碰手机'),
-        Node(id: 's2n3', date: back(3, 20), level: 1, note: '单次 90 分钟'),
-      ]),
-      Skill(id: 's3', name: 'C++ 基础', percent: 45, note: '手写一个简化 vector', nodes: [
-        Node(id: 's3n1', date: back(28, 20), level: 1, note: '看完移动语义'),
-        Node(id: 's3n2', date: back(8, 20), level: 1, note: '手写 vector 扩容'),
-      ]),
-      Skill(id: 's4', name: '设计审美', percent: 65, note: '博客换成黑白极简', nodes: [
-        Node(id: 's4n1', date: back(40, 20), level: 2, note: '定下整套设计 token'),
-        Node(id: 's4n2', date: back(12, 20), level: 1, note: '博客改造完成'),
-      ]),
-    ];
-
-    todos = [
-      Todo(id: 't1', text: '把周记里 LevelDB 那一节补完', createdAt: back(0, 9)),
-      Todo(id: 't2', text: '博客换掉那张发灰的头图', createdAt: back(1, 21)),
-      Todo(id: 't3', text: '整理 C++ vector 的手写笔记', createdAt: back(3, 20)),
-      Todo(
-        id: 't4',
-        text: '把上个月的读书笔记归档',
-        done: true,
-        createdAt: back(5, 19),
-        doneAt: back(2, 22),
-      ),
-    ];
-
-    profile = Profile(name: '江舟', motto: '慢慢来，比较快。', site: 'https://shutdown.github.io', city: '北京', field: 'CS · AI');
+    if (entries.isEmpty) entries.add(_guideEntry());
+    if (skills.isEmpty) skills.add(_guideSkill());
+    if (todos.isEmpty) todos.add(_guideTodo());
   }
 
   Future<void> save() async {
@@ -110,6 +138,7 @@ class Store extends ChangeNotifier {
     await sp.setString(
       _key,
       jsonEncode({
+        'schema': _schema,
         'entries': entries.map((e) => e.toJson()).toList(),
         'skills': skills.map((e) => e.toJson()).toList(),
         'todos': todos.map((e) => e.toJson()).toList(),
@@ -357,7 +386,11 @@ class Store extends ChangeNotifier {
   }
 
   void resetAll() {
-    _seed();
+    entries = [];
+    skills = [];
+    todos = [];
+    tags = ['日常', '学习', '想法'];
+    profile = Profile(name: '', motto: '', site: '', city: '', field: '');
     _commit();
   }
 

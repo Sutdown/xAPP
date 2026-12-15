@@ -91,7 +91,8 @@ class PrinceSection extends StatelessWidget {
   }
 }
 
-/// 列表行：图标 + 标题 + 右侧箭头，包在自己的白卡里
+/// 列表行：图标 + 标题 + 右侧箭头，直接印在纸面上，脚下一条 1px 细线。
+/// 不再包米黄圆角卡片 —— 「我的信息」和记录页、能力页共用同一种行语法。
 class PrinceTile extends StatelessWidget {
   final PrinceGlyph glyph;
   final String label;
@@ -110,35 +111,38 @@ class PrinceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PrinceCard(
-      color: P.creamCard,
-      borderColor: P.creamLine,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-      margin: const EdgeInsets.only(bottom: 8),
+    return GestureDetector(
       onTap: onTap,
-      child: Row(
-        children: [
-          PrinceIcon(glyph, size: 19, color: P.brown, stroke: 1.4),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.5,
-                letterSpacing: 0.2,
-                color: labelColor ?? P.ink,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 15),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: P.line)),
+        ),
+        child: Row(
+          children: [
+            PrinceIcon(glyph, size: 18, color: P.brown, stroke: 1.4),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  letterSpacing: 0.2,
+                  color: labelColor ?? P.ink,
+                ),
               ),
             ),
-          ),
-          if (trailing != null) ...[
-            Text(
-              trailing!,
-              style: const TextStyle(fontSize: 12, color: P.ink2),
-            ),
-            const SizedBox(width: 6),
+            if (trailing != null) ...[
+              Text(
+                trailing!,
+                style: const TextStyle(fontSize: 12, color: P.ink2),
+              ),
+              const SizedBox(width: 6),
+            ],
+            const PrinceIcon(PrinceGlyph.chevron, size: 13, color: P.faint),
           ],
-          const PrinceIcon(PrinceGlyph.chevron, size: 13, color: P.faint),
-        ],
+        ),
       ),
     );
   }
