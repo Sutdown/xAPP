@@ -122,6 +122,7 @@ class _HomeState extends State<Home> {
         onOpenMe: () => _push('我的信息', MePage(store: widget.store)),
         onOpenStats: () => _push('足迹', HeatPage(store: widget.store)),
         onOpenSettings: () => _push('设置', const SettingsPage()),
+        onCheckUpdate: () => UpdateService.checkAndNotify(context, force: true),
         onExport: _exportBackup,
       ),
       body: Column(

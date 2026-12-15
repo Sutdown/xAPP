@@ -10,6 +10,7 @@ import '../prince/tag.dart';
 import '../prince/theme.dart';
 import '../store.dart';
 import '../theme.dart';
+import 'compose_page.dart';
 
 class JournalPage extends StatefulWidget {
   final Store store;
@@ -49,6 +50,23 @@ class _JournalPageState extends State<JournalPage> {
     widget.store.addEntry(text, _activeTag);
     _ctrl.clear();
     FocusScope.of(context).unfocus();
+  }
+
+  /// 进整页写：带上药丸里已经写的草稿，回来保存成功后清掉草稿
+  Future<void> _openCompose() async {
+    FocusScope.of(context).unfocus();
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ComposePage(
+          store: widget.store,
+          initialTag: _activeTag,
+          initialText: _ctrl.text,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (saved == true) _ctrl.clear();
   }
 
   Future<void> _export() async {
@@ -205,7 +223,20 @@ class _JournalPageState extends State<JournalPage> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 2),
+                // 展开：进整页写，药丸里的草稿会一起带过去
+                GestureDetector(
+                  onTap: _openCompose,
+                  behavior: HitTestBehavior.opaque,
+                  child: const SizedBox(
+                    width: 32,
+                    height: 34,
+                    child: Center(
+                      child: Icon(Icons.open_in_full_rounded, size: 15, color: P.ink2),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
                 GestureDetector(
                   onTap: _save,
                   behavior: HitTestBehavior.opaque,

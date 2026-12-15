@@ -13,15 +13,16 @@ import '../store.dart';
 /// 名字和贡献格子全部压扁，所以按屏宽分档处理。
 ///
 /// 顶部不放头像，放小王子住的 B-612 星球（水彩原图直出，透明底融进纸面）。
-/// 内容顺序按"由近及远"排：先是我（星球、名字），再是近三个月的行动量
-/// （3 个月的迷你月历排成一行，点进去看按月 / 按年统计），最后是入口
-/// （聊聊 / 我的信息 / 导出）。
+/// 内容顺序按"由近及远"排：先是我（星球、名字），再是近四个月的行动量
+/// （4 个月的迷你月历排成一行，点进去看按月 / 按年统计），最后是入口
+/// （聊聊 / 我的信息 / 设置 / 检查更新 / 导出）。
 class TraceDrawer extends StatelessWidget {
   final Store store;
   final VoidCallback onOpenChat;
   final VoidCallback onOpenMe;
   final VoidCallback onOpenStats;
   final VoidCallback onOpenSettings;
+  final VoidCallback onCheckUpdate;
   final VoidCallback onExport;
 
   const TraceDrawer({
@@ -31,6 +32,7 @@ class TraceDrawer extends StatelessWidget {
     required this.onOpenMe,
     required this.onOpenStats,
     required this.onOpenSettings,
+    required this.onCheckUpdate,
     required this.onExport,
   });
 
@@ -83,6 +85,14 @@ class TraceDrawer extends StatelessWidget {
                         onTap: () {
                           Navigator.pop(context);
                           onOpenSettings();
+                        },
+                      ),
+                      _entry(
+                        PrinceGlyph.spark,
+                        '检查更新',
+                        onTap: () {
+                          Navigator.pop(context);
+                          onCheckUpdate();
                         },
                       ),
                       _entry(
@@ -178,12 +188,12 @@ class TraceDrawer extends StatelessWidget {
     );
   }
 
-  // ---------- 近三个月贡献格子 ----------
+  // ---------- 近四个月贡献格子 ----------
 
   Widget _heatBlock(BuildContext context) {
     final now = DateTime.now();
     final counts = store.dayCounts;
-    final months = [for (var i = 2; i >= 0; i--) DateTime(now.year, now.month - i, 1)];
+    final months = [for (var i = 3; i >= 0; i--) DateTime(now.year, now.month - i, 1)];
     final from = months.first;
 
     var activeDays = 0;
@@ -201,7 +211,7 @@ class TraceDrawer extends StatelessWidget {
         Row(
           children: [
             const Text(
-              '近三个月',
+              '近四个月',
               style: TextStyle(fontSize: 11, color: P.ink2, letterSpacing: 0.6, fontWeight: FontWeight.w500),
             ),
             const Spacer(),
@@ -214,23 +224,33 @@ class TraceDrawer extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        // 按每个月的实际列宽自然排开，月与月之间只留 14px：
-        // 三等分时列数少的月份右侧会多出一截空白，再加 18px 间距，
-        // 三个月看着像三块互不相干的表。自然宽度排在一起，节奏才连得上。
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < months.length; i++) ...[
-              if (i > 0) const SizedBox(width: 14),
-              _miniMonth(months[i], counts, now),
-            ],
-          ],
+        // 四个月挤在一行里：按可用宽度反推格子边长（上限仍是 9px），
+        // 窄屏上自动缩一点，不让第四个月掉到第二行或溢出。
+        LayoutBuilder(
+          builder: (context, c) {
+            const spacing = 11.0;
+            const gap = 3.0;
+            final colsList = [for (final m in months) _colsOf(m)];
+            final totalCols = colsList.fold<int>(0, (a, b) => a + b);
+            final raw = (c.maxWidth - spacing * (months.length - 1) - (totalCols - months.length) * gap) /
+                totalCols;
+            final size = raw.clamp(5.5, 9.0);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < months.length; i++) ...[
+                  if (i > 0) const SizedBox(width: spacing),
+                  _miniMonth(months[i], counts, now, size, gap),
+                ],
+              ],
+            );
+          },
         ),
         const SizedBox(height: 13),
         Row(
           children: [
             Text(
-              activeDays == 0 ? '这三个月还没动笔' : '$activeDays 天有记录 · 共 $total 条',
+              activeDays == 0 ? '这四个月还没动笔' : '$activeDays 天有记录 · 共 $total 条',
               style: const TextStyle(fontSize: 10.5, color: P.hint, letterSpacing: 0.2),
             ),
             const Spacer(),
@@ -251,11 +271,15 @@ class TraceDrawer extends StatelessWidget {
     );
   }
 
+  /// 一个月在迷你月历里占几列（一列一周）
+  int _colsOf(DateTime m) {
+    final total = DateTime(m.year, m.month + 1, 0).day;
+    return ((total + m.weekday - 1) / 7).ceil();
+  }
+
   /// 一个月的小热力格：一列一周、一行周一→周日，和 GitHub 同构。
   /// 当月只画到今天 —— 未来日期不再用浅色块占位，空着就是空着。
-  Widget _miniMonth(DateTime m, Map<DateTime, int> counts, DateTime now) {
-    const size = 9.0;
-    const gap = 3.0;
+  Widget _miniMonth(DateTime m, Map<DateTime, int> counts, DateTime now, double size, double gap) {
     final total = DateTime(m.year, m.month + 1, 0).day;
     final offset = m.weekday - 1;
     final cols = ((total + offset) / 7).ceil();
@@ -287,7 +311,7 @@ class TraceDrawer extends StatelessWidget {
                   children: [
                     for (var r = 0; r < 7; r++)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: gap),
+                        padding: EdgeInsets.only(bottom: gap),
                         child: _miniCell(
                           c * 7 + r - offset + 1,
                           total,
