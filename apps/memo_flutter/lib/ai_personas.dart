@@ -14,7 +14,7 @@ extension AiPersonaX on AiPersona {
   String get subtitle => switch (this) {
         AiPersona.prince => 'B-612 · 三座火山与一朵玫瑰',
         AiPersona.rose => 'B-612 · 骄傲又敏感的那朵花',
-        AiPersona.fox => '麦田边 · 懂得驯养与等待',
+        AiPersona.fox => '麦田边 · 等你四点来',
       };
 
   /// 头像：从三张水彩插画里裁出的角色图（tools/persona_avatars.py 生成），

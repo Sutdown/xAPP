@@ -73,7 +73,11 @@ class P {
   static const danger = rose;
 }
 
-/// 圆角：参考图的卡片比之前更圆一点
-const princeRadius = BorderRadius.all(Radius.circular(20));
-const princeRadiusSm = BorderRadius.all(Radius.circular(14));
-const princeRadiusPill = BorderRadius.all(Radius.circular(999));
+/// 纸面风格：所有块面一律直角，不再用圆角框。
+/// 名字沿用旧称，页面代码引用这些常量即可一起收成直角。
+const princeRadius = BorderRadius.zero;
+const princeRadiusSm = BorderRadius.zero;
+const princeRadiusPill = BorderRadius.zero;
+
+/// 底部弹层：像一张纸从底边抽上来，顶角不卷
+const sheetShape = RoundedRectangleBorder();

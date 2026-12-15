@@ -75,10 +75,7 @@ class PrinceNavBar extends StatelessWidget {
                       Container(
                         width: 14,
                         height: 2,
-                        decoration: BoxDecoration(
-                          color: i == index ? P.brown : Colors.transparent,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+                        color: i == index ? P.brown : Colors.transparent,
                       ),
                     ],
                   ),

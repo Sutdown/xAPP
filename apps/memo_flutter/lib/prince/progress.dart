@@ -31,19 +31,13 @@ class PrinceProgress extends StatelessWidget {
           children: [
             Container(
               height: height,
-              decoration: BoxDecoration(
-                color: track,
-                borderRadius: BorderRadius.circular(height),
-              ),
+              color: track,
             ),
             if (v > 0)
               Container(
                 width: width * v,
                 height: height,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(height),
-                ),
+                color: color,
               ),
           ],
         );

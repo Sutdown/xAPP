@@ -60,7 +60,7 @@ class _TodoPageState extends State<TodoPage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           children: [
-            _head(open.length),
+            _head(open.length, hasAny: open.isNotEmpty || done.isNotEmpty),
             _compose(),
             const SizedBox(height: 20),
             if (open.isEmpty && done.isEmpty)
@@ -85,10 +85,11 @@ class _TodoPageState extends State<TodoPage> {
 
   // ---------- 页头 ----------
 
-  /// 页头右侧的玫瑰：小王子的那朵玫瑰，也是「种下」这件事的来处 ——
+  /// 页头右侧的玫瑰：罩子里的那朵花，也是「种下」这件事的来处 ——
   /// 答应过自己的事，和每天浇灌的那朵花是同一种照料。
   /// 原来长在生长页的月卡上，现在挪到这里，生长页只留页头的星球。
-  Widget _head(int open) {
+  Widget _head(int open, {bool hasAny = true}) {
+    final hint = !hasAny ? '还没种下' : (open == 0 ? '都做完啦' : '还剩 $open 件没打勾');
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -105,24 +106,37 @@ class _TodoPageState extends State<TodoPage> {
                     const Spacer(),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(open == 0 ? '都做完了' : '还剩 $open 项', style: T.note),
+                      child: Text(hint, style: T.note),
                     ),
                   ],
                 ),
                 const SizedBox(height: 7),
                 const Text(
-                  '过去答应过自己的事',
+                  '答应过自己的事，都种在这里',
                   style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Padding(
-            padding: const EdgeInsets.only(right: 2, bottom: 2),
-            child: Transform.rotate(
-              angle: 0.05,
-              child: const PrinceArt(PrinceArt.rose, height: 58),
+          // 罩子里的玫瑰：答应自己的事，像每天照看的这朵花
+          const Padding(
+            padding: EdgeInsets.only(right: 2, bottom: 2),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                PrinceArt(PrinceArt.domeRose, height: 62),
+                Positioned(
+                  top: -1,
+                  left: 1,
+                  child: PrinceStar(size: 7, color: Color(0xFFEBCB93)),
+                ),
+                Positioned(
+                  top: 20,
+                  right: -3,
+                  child: PrinceStar(size: 5, color: Color(0xFFE3B7B4)),
+                ),
+              ],
             ),
           ),
         ],
@@ -134,7 +148,7 @@ class _TodoPageState extends State<TodoPage> {
     return Row(
       children: [
         Text(
-          '已完成 · $n',
+          '打过勾的 · $n',
           style: const TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.5),
         ),
         const SizedBox(width: 12),
@@ -159,12 +173,9 @@ class _TodoPageState extends State<TodoPage> {
 
   Widget _compose() {
     return Container(
-      height: 46,
-      padding: const EdgeInsets.only(left: 18, right: 6),
-      decoration: BoxDecoration(
-        color: P.card,
-        borderRadius: princeRadiusPill,
-        border: Border.all(color: P.creamLine, width: 1),
+      padding: const EdgeInsets.only(left: 2),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: P.line2)),
       ),
       child: Row(
         children: [
@@ -174,12 +185,13 @@ class _TodoPageState extends State<TodoPage> {
               focusNode: _focus,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _add(),
-              style: const TextStyle(fontSize: 14, color: P.ink),
+              style: const TextStyle(fontSize: 14, color: P.ink, height: 1.5),
               decoration: const InputDecoration(
-                hintText: '接下来要做什么…',
+                hintText: '接下来想做点什么呢…',
                 hintStyle: TextStyle(fontSize: 13.5, color: P.hint),
                 border: InputBorder.none,
                 isCollapsed: true,
+                contentPadding: EdgeInsets.symmetric(vertical: 12),
               ),
             ),
           ),
@@ -190,7 +202,7 @@ class _TodoPageState extends State<TodoPage> {
             child: Container(
               width: 34,
               height: 34,
-              decoration: const BoxDecoration(color: P.brown, shape: BoxShape.circle),
+              color: P.brown,
               child: const Center(
                 child: PrinceIcon(PrinceGlyph.plus, size: 16, color: Colors.white, stroke: 2),
               ),
@@ -220,10 +232,10 @@ class _TodoPageState extends State<TodoPage> {
   Widget _timeLine(Todo t) {
     final c = t.createdAt;
     final d = t.doneAt;
-    final parts = <String>['记于 ${_dayWord(c)} ${fmtTime(c)}'];
+    final parts = <String>['种于 ${_dayWord(c)} ${fmtTime(c)}'];
     if (t.done && d != null) {
       final sameDay = _sameDay(c, d);
-      parts.add('完成于 ${sameDay ? '' : '${_dayWord(d)} '}${fmtTime(d)}');
+      parts.add('收了 ${sameDay ? '' : '${_dayWord(d)} '}${fmtTime(d)}');
     }
     return Text(
       parts.join(' · '),
@@ -320,16 +332,34 @@ class _TodoPageState extends State<TodoPage> {
 
   Widget _allDoneNote() {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 26),
+      padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         children: [
+          // 全都勾掉时给一顶小王冠，像书页边上盖的一枚小印
+          const Stack(
+            clipBehavior: Clip.none,
+            children: [
+              PrinceArt(PrinceArt.crown, height: 46),
+              Positioned(
+                top: 4,
+                left: -14,
+                child: PrinceStar(size: 7, color: Color(0xFFEBCB93)),
+              ),
+              Positioned(
+                bottom: 8,
+                right: -14,
+                child: PrinceStar(size: 5, color: Color(0xFFE3B7B4)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           const Text(
-            '手头的事都清空了',
+            '手头的小事都摘完啦',
             style: TextStyle(fontSize: 13.5, color: P.ink2, letterSpacing: 0.3),
           ),
           const SizedBox(height: 6),
           const Text(
-            '再写一件，明天就有着落',
+            '再种一件吧，明天又有新盼头',
             style: TextStyle(fontSize: 11.5, color: P.hint),
           ),
         ],
@@ -342,19 +372,28 @@ class _TodoPageState extends State<TodoPage> {
       padding: const EdgeInsets.symmetric(vertical: 46),
       child: Column(
         children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: const BoxDecoration(color: P.cream, shape: BoxShape.circle),
-            child: const Center(
-              child: PrinceIcon(PrinceGlyph.checkBox, size: 25, color: P.gold, stroke: 1.4),
-            ),
+          // 空清单放一只浇水壶：想做的事先种下，慢慢浇
+          const Stack(
+            clipBehavior: Clip.none,
+            children: [
+              PrinceArt(PrinceArt.wateringCan, height: 78),
+              Positioned(
+                top: -2,
+                right: -18,
+                child: PrinceStar(size: 7, color: Color(0xFFEBCB93)),
+              ),
+              Positioned(
+                bottom: 14,
+                left: -18,
+                child: PrinceStar(size: 5, color: Color(0xFFE3B7B4)),
+              ),
+            ],
           ),
-          const SizedBox(height: 15),
-          const Text('还没有待办', style: TextStyle(fontSize: 13.5, color: P.ink2)),
+          const SizedBox(height: 16),
+          const Text('小篮子还空着', style: TextStyle(fontSize: 13.5, color: P.ink2)),
           const SizedBox(height: 7),
           const Text(
-            '想做的事先记一笔，做完再勾掉',
+            '把想做的事先种进来，做完就打个勾',
             style: TextStyle(fontSize: 11.5, color: P.hint),
           ),
         ],
@@ -375,7 +414,7 @@ class _TodoPageState extends State<TodoPage> {
           autofocus: true,
           minLines: 1,
           maxLines: 4,
-          decoration: const InputDecoration(hintText: '要做什么'),
+          decoration: const InputDecoration(hintText: '要种下什么？'),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),

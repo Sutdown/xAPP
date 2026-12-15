@@ -120,9 +120,7 @@ class _HeatPageState extends State<HeatPage> {
 
   // ---------- 页头 ----------
 
-  /// 「足迹」这个名字本身没有画面，让玫瑰来承担：
-  /// 每一格都是浇过水的日子，玫瑰是浇灌的结果 ——
-  /// 那颗星球上唯一需要每天照顾的东西。
+  /// 页脚的月亮 + 小星：每一个亮起的格子，都是一天走过留下的光点
   Widget _head() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -136,13 +134,23 @@ class _HeatPageState extends State<HeatPage> {
                 Text('足迹', style: T.h2),
                 SizedBox(height: 7),
                 Text(
-                  '每次落笔，都在这里留一格',
+                  '落过的每一笔，都在这儿亮着一小格',
                   style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
                 ),
               ],
             ),
           ),
-          const PrinceArt(PrinceArt.rose, height: 62),
+          Stack(
+            clipBehavior: Clip.none,
+            children: const [
+              PrinceArt(PrinceArt.moon, height: 60),
+              Positioned(
+                top: 2,
+                left: -8,
+                child: PrinceStar(size: 7, color: Color(0xFFEBCB93)),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -229,8 +237,13 @@ class _HeatPageState extends State<HeatPage> {
       const SizedBox(height: 10),
       Row(
         children: [
+          if (activeDays > 0) ...[
+            // 有浇过水的月份，旁边放一只小浇水壶
+            const PrinceArt(PrinceArt.wateringCan, height: 16),
+            const SizedBox(width: 6),
+          ],
           Text(
-            activeDays == 0 ? '这个月还没浇过水' : '浇灌了 $activeDays 天 · 共 $entriesTotal 条',
+            activeDays == 0 ? '这个月还没浇过水' : '这个月浇了 $activeDays 天水 · 收下 $entriesTotal 条',
             style: const TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.2),
           ),
           const Spacer(),
@@ -321,7 +334,6 @@ class _HeatPageState extends State<HeatPage> {
         child: Container(
           decoration: BoxDecoration(
             color: heatColor(n),
-            borderRadius: BorderRadius.circular(4),
             border: Border.all(color: borderColor, width: borderWidth),
           ),
           alignment: Alignment.center,
@@ -345,7 +357,7 @@ class _HeatPageState extends State<HeatPage> {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 14),
         child: Text(
-          '点日历上的一天，看看那天写了什么',
+          '点一格日子，看看那天藏了什么话',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.2),
         ),
@@ -374,7 +386,7 @@ class _HeatPageState extends State<HeatPage> {
             ),
             const Spacer(),
             Text(
-              dayEntries.isEmpty ? '没有记录' : '${dayEntries.length} 条',
+              dayEntries.isEmpty ? '安安静静' : '${dayEntries.length} 条小记',
               style: const TextStyle(fontSize: 11, color: P.ink2),
             ),
           ],
@@ -382,10 +394,17 @@ class _HeatPageState extends State<HeatPage> {
         const SizedBox(height: 6),
         if (dayEntries.isEmpty)
           const Padding(
-            padding: EdgeInsets.only(top: 8, bottom: 6),
-            child: Text(
-              '这天没有写下什么。',
-              style: TextStyle(fontSize: 12.5, color: P.hint, height: 1.5),
+            padding: EdgeInsets.only(top: 10, bottom: 8),
+            child: Column(
+              children: [
+                // 没写下什么的日子，一只小绵羊在打盹
+                PrinceArt(PrinceArt.sheepSleep, height: 44),
+                SizedBox(height: 10),
+                Text(
+                  '这一天安安静静的，什么也没留下。',
+                  style: TextStyle(fontSize: 12.5, color: P.hint, height: 1.5),
+                ),
+              ],
             ),
           )
         else
@@ -480,7 +499,7 @@ class _HeatPageState extends State<HeatPage> {
       const SizedBox(height: 12),
       _statsStrip(total, activeDays, streak),
       const SizedBox(height: 24),
-      PrinceOverline(maxMonth < 12 ? '每月记录 · 1–$maxMonth 月' : '每月记录 · 全年'),
+      PrinceOverline(maxMonth < 12 ? '每月收成 · 1–$maxMonth 月' : '每月收成 · 全年'),
       const SizedBox(height: 8),
       for (var m = 1; m <= maxMonth; m++)
         _monthBar(m, months[m], peak, m == now.month && _year == now.year),
@@ -496,11 +515,11 @@ class _HeatPageState extends State<HeatPage> {
       ),
       child: Row(
         children: [
-          _statCell('$total', '条记录'),
+          _statCell('$total', '条小记'),
           _vDivider(),
-          _statCell('$activeDays', '天有记录'),
+          _statCell('$activeDays', '天落了笔'),
           _vDivider(),
-          _statCell('$streak', '最长连续'),
+          _statCell('$streak', '最长连写'),
         ],
       ),
     );
@@ -555,10 +574,7 @@ class _HeatPageState extends State<HeatPage> {
                 ? const PrinceHairline(color: P.line)
                 : Container(
                     height: 4,
-                    decoration: BoxDecoration(
-                      color: P.track,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                    decoration: const BoxDecoration(color: P.track),
                     child: FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: ratio,
@@ -566,7 +582,6 @@ class _HeatPageState extends State<HeatPage> {
                       child: Container(
                         decoration: BoxDecoration(
                           color: isCurrentMonth ? P.gold : P.brown,
-                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
                     ),
@@ -574,15 +589,25 @@ class _HeatPageState extends State<HeatPage> {
           ),
           const SizedBox(width: 10),
           SizedBox(
-            width: 26,
-            child: Text(
-              '$count',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: count == 0 ? P.hint : P.ink,
-                fontWeight: count == 0 ? FontWeight.w400 : FontWeight.w500,
-              ),
+            width: 36,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                // 全年最多的那个月，数字前落一颗小星
+                if (count == peak && peak > 0) ...[
+                  const PrinceStar(size: 6, color: Color(0xFFE2C48D)),
+                  const SizedBox(width: 3),
+                ],
+                Text(
+                  '$count',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: count == 0 ? P.hint : P.ink,
+                    fontWeight: count == 0 ? FontWeight.w400 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -60,3 +60,7 @@ assets/prince/rose_dome.png
 assets/prince/planet_flat.png
 assets/prince/Hand_painted_*.png
 assets/prince/Isolated_hand_painted_*.png
+
+# 截图脚本与临时探针（不入库）
+.tmp_shots/
+preview/

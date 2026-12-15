@@ -39,10 +39,7 @@ class PrinceHeatLegend extends StatelessWidget {
             child: Container(
               width: cell,
               height: cell,
-              decoration: BoxDecoration(
-                color: heatColor(n),
-                borderRadius: BorderRadius.circular(cell * 0.28),
-              ),
+              color: heatColor(n),
             ),
           ),
         const SizedBox(width: 1),

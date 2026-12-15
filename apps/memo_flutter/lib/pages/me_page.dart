@@ -56,21 +56,42 @@ class MePage extends StatelessWidget {
               labelColor: P.danger,
               onTap: () => _reset(context),
             ),
-            const SizedBox(height: 36),
-            // 页边的星：一颗小行星和它的编号，什么都不用说
+            const SizedBox(height: 34),
+            // 页脚是一张从 B-612 寄来的明信片：小王子和小狐狸坐在星球上，
+            // 旁边贴着一枚邮票，等一个愿意收信的人
             const Center(
               child: Column(
                 children: [
-                  PrinceArt(PrinceArt.planet, height: 108),
-                  SizedBox(height: 6),
-                  Text(
-                    'B-612',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: P.faint,
-                      letterSpacing: 4,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      PrinceArt(PrinceArt.hero, height: 92),
+                      SizedBox(width: 10),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 4),
+                        child: PrinceArt(PrinceArt.stamp, height: 52),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PrinceStar(size: 5, color: Color(0xFFE2C48D)),
+                      SizedBox(width: 7),
+                      Text(
+                        'B-612',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: P.faint,
+                          letterSpacing: 4,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      SizedBox(width: 7),
+                      PrinceStar(size: 5, color: Color(0xFFE2C48D)),
+                    ],
                   ),
                 ],
               ),
@@ -94,7 +115,7 @@ class MePage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: _stat('${store.entries.length}', '记录')),
+          Expanded(child: _stat('${store.entries.length}', '小记')),
           Container(width: 1, height: 26, color: P.line),
           Expanded(child: _stat('$days', '天数')),
           Container(width: 1, height: 26, color: P.line),
@@ -135,7 +156,7 @@ class MePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                p.name.isEmpty ? '还没有名字' : p.name,
+                p.name.isEmpty ? '还没写下名字' : p.name,
                 style: const TextStyle(fontSize: 18, color: C.ink, letterSpacing: 0.8),
               ),
               if (p.motto.isNotEmpty) ...[
@@ -211,7 +232,7 @@ class MePage extends StatelessWidget {
         Text(k, style: const TextStyle(fontSize: 11, color: C.hint)),
         const SizedBox(height: 4),
         Text(
-          v.isEmpty ? '—' : v,
+          v.isEmpty ? '还没填' : v,
           style: const TextStyle(fontSize: 13, color: C.ink, letterSpacing: 0.2),
         ),
       ],
@@ -224,7 +245,7 @@ class MePage extends StatelessWidget {
       onTap: () {
         Clipboard.setData(ClipboardData(text: site));
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('网址已复制到剪贴板'), duration: Duration(seconds: 2)),
+          const SnackBar(content: Text('网址已经抄进剪贴板啦'), duration: Duration(seconds: 2)),
         );
       },
       behavior: HitTestBehavior.opaque,
@@ -253,9 +274,7 @@ class MePage extends StatelessWidget {
       final act = await showModalBottomSheet<String>(
         context: context,
         backgroundColor: P.card,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        ),
+        shape: sheetShape,
         builder: (ctx) => Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
           child: Column(
@@ -272,7 +291,7 @@ class MePage extends StatelessWidget {
                   decoration: const BoxDecoration(
                     border: Border(bottom: BorderSide(color: C.line)),
                   ),
-                  child: const Text('从相册选择', style: TextStyle(fontSize: 13.5, color: C.ink)),
+                  child: const Text('挑一张喜欢的照片', style: TextStyle(fontSize: 13.5, color: C.ink)),
                 ),
               ),
               GestureDetector(
@@ -280,7 +299,7 @@ class MePage extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 15),
-                  child: const Text('移除头像', style: TextStyle(fontSize: 13.5, color: C.ink2)),
+                  child: const Text('把头像拿掉', style: TextStyle(fontSize: 13.5, color: C.ink2)),
                 ),
               ),
             ],
@@ -307,7 +326,7 @@ class MePage extends StatelessWidget {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('没能打开相册，检查一下权限再试')),
+        const SnackBar(content: Text('相册没打开，去设置里看看权限吧')),
       );
     }
   }
@@ -324,9 +343,7 @@ class MePage extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: SingleChildScrollView(
@@ -426,10 +443,10 @@ class MePage extends StatelessWidget {
     );
     if (!context.mounted) return;
     final msg = r.fileWritten
-        ? '已生成 $name，在分享面板里选「保存到文件」'
+        ? '备份好啦：$name，在分享面板里选「保存到文件」'
         : r.shared
-            ? '已开始下载 $name'
-            : '导出失败，备份 JSON 已复制到剪贴板';
+            ? '开始下载啦：$name'
+            : '备份没成功，JSON 已经放进剪贴板啦';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
     );
@@ -439,10 +456,10 @@ class MePage extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('清空数据'),
-        content: const Text('记录、待办、能力和资料会全部清空，此操作不可撤销。'),
+        title: const Text('要把小本子清空吗'),
+        content: const Text('日记、待办、能力和资料都会被橡皮擦掉，擦了就找不回来啦。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('再想想')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('清空')),
         ],
       ),
@@ -451,10 +468,6 @@ class MePage extends StatelessWidget {
   }
 
   Widget _handleBar() {
-    return Container(
-      width: 36,
-      height: 4,
-      decoration: BoxDecoration(color: C.line2, borderRadius: BorderRadius.circular(2)),
-    );
+    return Container(width: 36, height: 3, color: C.line2);
   }
 }

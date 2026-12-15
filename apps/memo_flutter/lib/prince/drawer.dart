@@ -12,8 +12,9 @@ import '../store.dart';
 /// 宽屏固定 360dp。你提的 30%–40% 是平板侧栏的占比，手机上给 35% 会把
 /// 名字和贡献格子全部压扁，所以按屏宽分档处理。
 ///
-/// 顶部不放头像，放小王子住的 B-612 星球（水彩原图直出，透明底融进纸面）。
-/// 内容顺序按"由近及远"排：先是我（星球、名字），再是近四个月的行动量
+/// 顶部不放头像，放小王子书里的小狐狸（从主视觉水彩里裁出，透明底融进纸面）。
+/// 星球只留在「生长」页页头 —— 每页各有一个意象，不重复。
+/// 内容顺序按"由近及远"排：先是我（狐狸、名字），再是近四个月的行动量
 /// （4 个月的迷你月历排成一行，点进去看按月 / 按年统计），最后是入口
 /// （聊聊 / 我的信息 / 设置 / 检查更新 / 导出）。
 class TraceDrawer extends StatelessWidget {
@@ -44,9 +45,7 @@ class TraceDrawer extends StatelessWidget {
     return Drawer(
       width: width,
       backgroundColor: P.paper,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(22)),
-      ),
+      shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: ListenableBuilder(
           listenable: store,
@@ -107,15 +106,25 @@ class TraceDrawer extends StatelessWidget {
                   ),
                 ),
                 const Padding(
-                  padding: EdgeInsets.fromLTRB(22, 0, 22, 18),
-                  child: Text(
-                    'TRACE',
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      color: P.hint,
-                      letterSpacing: 2.6,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  padding: EdgeInsets.fromLTRB(22, 0, 22, 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        'TRACE',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: P.hint,
+                          letterSpacing: 3.2,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      SizedBox(width: 6),
+                      PrinceStar(size: 5, color: Color(0xFFE2C48D)),
+                      Spacer(),
+                      // 页脚一架小飞机：这页小书里的事，都由它捎来捎去
+                      PrinceArt(PrinceArt.plane, height: 24),
+                    ],
                   ),
                 ),
               ],
@@ -148,14 +157,26 @@ class TraceDrawer extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                p.name.isEmpty ? '还没有名字' : p.name,
-                style: const TextStyle(
-                  fontSize: 21,
-                  color: P.ink,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: -0.3,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      p.name.isEmpty ? '还没写下名字' : p.name,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        color: P.ink,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  // 名字旁边别一朵小玫瑰：B-612 上那朵独一无二的花
+                  if (p.name.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    const PrinceArt(PrinceArt.rose, height: 20),
+                  ],
+                ],
               ),
               if (p.motto.isNotEmpty) ...[
                 const SizedBox(height: 5),
@@ -175,13 +196,35 @@ class TraceDrawer extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-        // 星球是整张水彩扫描件抠出来的透明底，直接摆在纸面上，不加圆框不裁切 ——
-        // 画册里长出来的，不是贴上去的 App 图标。轻微转一点角度让轨道线活起来。
+        // 小狐狸是贴纸总集里的透明底水彩，直接摆在纸面上 ——
+        // 画册里长出来的，不是贴上去的 App 图标。旁边落两颗小星，像坐在夜里。
         Padding(
-          padding: const EdgeInsets.only(right: 2, top: 6),
-          child: Transform.rotate(
-            angle: 0.07,
-            child: const PrinceArt(PrinceArt.planet, width: 106, height: 98),
+          padding: const EdgeInsets.only(right: 4, top: 2),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Transform.rotate(
+                angle: 0.02,
+                child: const PrinceArt(PrinceArt.fox, height: 96),
+              ),
+              const Positioned(
+                top: 6,
+                left: -4,
+                child: PrinceStar(size: 8, color: Color(0xFFEBCB93)),
+              ),
+              const Positioned(
+                bottom: 10,
+                right: -2,
+                child: PrinceStar(size: 5, color: Color(0xFFE3B7B4)),
+              ),
+              // 狐狸脚边留下的几枚小脚印，一路落在纸上，不挡名字
+              const Positioned(
+                left: 2,
+                bottom: -14,
+                child: PrincePawTrail(width: 48, height: 28, color: Color(0xFFE3D2B4)),
+              ),
+            ],
           ),
         ),
       ],
@@ -216,7 +259,7 @@ class TraceDrawer extends StatelessWidget {
             ),
             const Spacer(),
             const Text(
-              '看统计',
+              '翻翻看',
               style: TextStyle(fontSize: 11, color: P.brown, letterSpacing: 0.3),
             ),
             const SizedBox(width: 2),
@@ -250,7 +293,7 @@ class TraceDrawer extends StatelessWidget {
         Row(
           children: [
             Text(
-              activeDays == 0 ? '这四个月还没动笔' : '$activeDays 天有记录 · 共 $total 条',
+              activeDays == 0 ? '这四个月还没落下第一笔' : '$activeDays 天落了笔 · 共 $total 条',
               style: const TextStyle(fontSize: 10.5, color: P.hint, letterSpacing: 0.2),
             ),
             const Spacer(),
@@ -349,7 +392,6 @@ class TraceDrawer extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: heatColor(n),
-        borderRadius: BorderRadius.circular(2.6),
         border: day == today ? Border.all(color: P.gold, width: 1.2) : null,
       ),
     );
@@ -375,10 +417,7 @@ class TraceDrawer extends StatelessWidget {
               const SizedBox(width: 7),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                decoration: BoxDecoration(
-                  color: P.lilacSoft,
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                decoration: const BoxDecoration(color: P.lilacSoft),
                 child: const Text(
                   'BETA',
                   style: TextStyle(

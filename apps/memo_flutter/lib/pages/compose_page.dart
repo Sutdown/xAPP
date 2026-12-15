@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../fmt.dart';
+import '../prince/art.dart';
 import '../prince/icon.dart';
 import '../prince/theme.dart';
 import '../store.dart';
@@ -55,7 +56,7 @@ class _ComposePageState extends State<ComposePage> {
     final text = _ctrl.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('还没写内容'), duration: Duration(seconds: 2)),
+        const SnackBar(content: Text('纸还是白的，写一句再收好'), duration: Duration(seconds: 2)),
       );
       return;
     }
@@ -98,7 +99,7 @@ class _ComposePageState extends State<ComposePage> {
                     ),
                     const SizedBox(width: 2),
                     const Text(
-                      '写一条',
+                      '写一会儿',
                       style: TextStyle(
                         fontSize: 13,
                         color: P.ink2,
@@ -111,6 +112,8 @@ class _ComposePageState extends State<ComposePage> {
                       '${_weekName(now)} · ${fmtTime(now)}',
                       style: const TextStyle(fontSize: 11, color: P.hint, letterSpacing: 0.4),
                     ),
+                    const SizedBox(width: 8),
+                    const PrinceArt(PrinceArt.shootingStar, height: 17),
                   ],
                 ),
               ),
@@ -120,35 +123,54 @@ class _ComposePageState extends State<ComposePage> {
               ),
               // 写作区：直接写在纸上，随内容自然增高
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                  child: TextField(
-                    controller: _ctrl,
-                    focusNode: _focus,
-                    maxLines: null,
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(
-                      fontSize: 17,
-                      color: P.ink,
-                      height: 1.95,
-                      letterSpacing: 0.2,
-                    ),
-                    cursorColor: P.brown,
-                    cursorWidth: 2,
-                    decoration: InputDecoration(
-                      hintText: '写下此刻…',
-                      hintStyle: const TextStyle(
-                        fontSize: 17,
-                        color: P.hint,
-                        height: 1.95,
-                        letterSpacing: 0.2,
+                child: Stack(
+                  children: [
+                    // 纸页右上角浮着一朵小云：写东西时像在天空下摊开一张纸
+                    const Positioned(
+                      top: 14,
+                      right: 12,
+                      child: IgnorePointer(
+                        child: Opacity(opacity: 0.75, child: PrinceArt(PrinceArt.cloud, height: 22)),
                       ),
-                      border: InputBorder.none,
-                      isCollapsed: true,
                     ),
-                  ),
+                    const Positioned(
+                      top: 40,
+                      right: 74,
+                      child: IgnorePointer(
+                        child: PrinceStar(size: 6, color: Color(0xFFE8CB94)),
+                      ),
+                    ),
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                      child: TextField(
+                        controller: _ctrl,
+                        focusNode: _focus,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          color: P.ink,
+                          height: 1.95,
+                          letterSpacing: 0.2,
+                        ),
+                        cursorColor: P.brown,
+                        cursorWidth: 2,
+                        decoration: InputDecoration(
+                          hintText: '写下此刻…',
+                          hintStyle: const TextStyle(
+                            fontSize: 17,
+                            color: P.hint,
+                            height: 1.95,
+                            letterSpacing: 0.2,
+                          ),
+                          border: InputBorder.none,
+                          isCollapsed: true,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               // 底部分类 + 保存：贴在键盘上方
@@ -179,35 +201,34 @@ class _ComposePageState extends State<ComposePage> {
                             child: Row(
                               children: [
                                 for (final t in tags)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 6),
-                                    child: GestureDetector(
-                                      onTap: () => setState(() => _tag = t),
-                                      behavior: HitTestBehavior.opaque,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 7,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: t == _activeTag ? P.brown : Colors.transparent,
-                                          borderRadius: princeRadiusPill,
-                                          border: Border.all(
-                                            color: t == _activeTag ? P.brown : P.line2,
-                                            width: 1,
+                                  GestureDetector(
+                                    onTap: () => setState(() => _tag = t),
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 14),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            t,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              letterSpacing: 0.4,
+                                              color: t == _activeTag ? P.brown : P.ink2,
+                                              fontWeight: t == _activeTag
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                            ),
                                           ),
-                                        ),
-                                        child: Text(
-                                          t,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            letterSpacing: 0.4,
-                                            color: t == _activeTag ? Colors.white : P.ink2,
-                                            fontWeight: t == _activeTag
-                                                ? FontWeight.w500
-                                                : FontWeight.w400,
+                                          const SizedBox(height: 4),
+                                          AnimatedContainer(
+                                            duration: const Duration(milliseconds: 160),
+                                            curve: Curves.easeOut,
+                                            width: t == _activeTag ? 14 : 0,
+                                            height: 2,
+                                            color: P.brown,
                                           ),
-                                        ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -223,10 +244,9 @@ class _ComposePageState extends State<ComposePage> {
                       behavior: HitTestBehavior.opaque,
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
-                        height: 48,
+                        height: 46,
                         decoration: BoxDecoration(
                           color: canSave ? P.brown : P.brownSoft,
-                          borderRadius: princeRadiusPill,
                         ),
                         child: Center(
                           child: Text(

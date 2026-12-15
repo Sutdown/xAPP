@@ -73,7 +73,7 @@ class _JournalPageState extends State<JournalPage> {
     final count = widget.store.entries.length;
     if (count == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('还没有日记可以导出'), duration: Duration(seconds: 2)),
+        const SnackBar(content: Text('还没写日记呢，先攒一点再寄'), duration: Duration(seconds: 2)),
       );
       return;
     }
@@ -84,10 +84,10 @@ class _JournalPageState extends State<JournalPage> {
     if (!mounted) return;
 
     final msg = r.fileWritten
-        ? '已生成 $name（$count 条），在分享面板里选「保存到文件」'
+        ? '打包好啦：$name（$count 条），在分享面板里选「保存到文件」'
         : r.shared
-            ? '已开始下载 $name（$count 条）'
-            : '导出失败，全部日记已复制到剪贴板';
+            ? '开始下载啦：$name（$count 条）'
+            : '打包没成功，全部日记已放进剪贴板';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
     );
@@ -149,13 +149,20 @@ class _JournalPageState extends State<JournalPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: PrincePageHead(
-        asset: PrinceArt.hero,
-        height: 168,
+        asset: PrinceArt.princeFox,
+        height: 176,
+        cloud: true,
         footer: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              // 时刻旁的小记号：入夜挂一弯月牙，白天落一颗小星
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _momentMark(now.hour),
+              ),
+              const SizedBox(width: 8),
               Text(
                 '${now.hour.toString().padLeft(2, '0')} : ${now.minute.toString().padLeft(2, '0')}',
                 style: T.h1,
@@ -163,13 +170,21 @@ class _JournalPageState extends State<JournalPage> {
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text('${_weekName(now)} · 已记 $today 条', style: T.note),
+                child: Text('${_weekName(now)} · 已收好 $today 条', style: T.note),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// 时间旁的时辰记号：19 点到次日 6 点是一弯月牙，其余时候是一颗小星
+  Widget _momentMark(int hour) {
+    final night = hour >= 19 || hour < 6;
+    return night
+        ? const PrinceArt(PrinceArt.moon, height: 15)
+        : const PrinceStar(size: 9, color: Color(0xFFE2C48D));
   }
 
   String _weekName(DateTime d) {
@@ -197,14 +212,11 @@ class _JournalPageState extends State<JournalPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 一条药丸输入框，参考图里就是"一行写完"——不摊开成方块
+          // 纸面输入行：底下一道细线，不再给输入框套圆角药丸
           Container(
-            height: 46,
-            padding: const EdgeInsets.only(left: 18, right: 6),
-            decoration: BoxDecoration(
-              color: P.card,
-              borderRadius: princeRadiusPill,
-              border: Border.all(color: P.creamLine, width: 1),
+            padding: const EdgeInsets.only(left: 2),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: P.line2)),
             ),
             child: Row(
               children: [
@@ -214,36 +226,37 @@ class _JournalPageState extends State<JournalPage> {
                     focusNode: _focus,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _save(),
-                    style: const TextStyle(fontSize: 14, color: P.ink),
+                    style: const TextStyle(fontSize: 14, color: P.ink, height: 1.5),
                     decoration: InputDecoration(
-                      hintText: '记到「$_activeTag」· 想说点什么…',
+                      hintText: '记进「$_activeTag」… 此刻在想什么？',
                       hintStyle: const TextStyle(fontSize: 13.5, color: P.hint),
                       border: InputBorder.none,
                       isCollapsed: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                   ),
                 ),
                 const SizedBox(width: 2),
-                // 展开：进整页写，药丸里的草稿会一起带过去
+                // 展开：进整页写，输入行里的草稿会一起带过去
                 GestureDetector(
                   onTap: _openCompose,
                   behavior: HitTestBehavior.opaque,
                   child: const SizedBox(
                     width: 32,
-                    height: 34,
+                    height: 36,
                     child: Center(
                       child: Icon(Icons.open_in_full_rounded, size: 15, color: P.ink2),
                     ),
                   ),
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(width: 6),
                 GestureDetector(
                   onTap: _save,
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     width: 34,
                     height: 34,
-                    decoration: const BoxDecoration(color: P.brown, shape: BoxShape.circle),
+                    color: P.brown,
                     child: const Icon(Icons.arrow_upward_rounded, size: 17, color: Colors.white),
                   ),
                 ),
@@ -251,10 +264,10 @@ class _JournalPageState extends State<JournalPage> {
             ),
           ),
           const SizedBox(height: 12),
-          // 分类行：第一颗「全部」看全部，后面每颗点一下只看这一类；
+          // 分类行：文字页签的语法，选中暖棕 + 短横线，不套胶囊框；
           // 长按任意分类进编辑（改名 / 删除 / 新增）
           Wrap(
-            spacing: 4,
+            spacing: 2,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _tagChip(null),
@@ -262,16 +275,9 @@ class _JournalPageState extends State<JournalPage> {
               GestureDetector(
                 onTap: _manageTags,
                 behavior: HitTestBehavior.opaque,
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: P.line2, width: 1),
-                  ),
-                  child: const Center(
-                    child: PrinceIcon(PrinceGlyph.plus, size: 12, color: P.ink2),
-                  ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                  child: PrinceIcon(PrinceGlyph.plus, size: 14, color: P.ink2),
                 ),
               ),
             ],
@@ -307,8 +313,8 @@ class _JournalPageState extends State<JournalPage> {
         PrinceTone.plain => P.faint,
       };
 
-  /// 分类胶囊：null 表示「全部」。点一下切到这类查看，
-  /// 长按进编辑（「全部」不是真分类，不给编辑）
+  /// 分类页签：纸面上的字，选中暖棕 + 一条短横线，
+  /// 不再用实心胶囊 —— 一个筛选不值得在纸上压一块色块。
   Widget _tagChip(String? t) {
     final on = _activeFilter == t;
     return GestureDetector(
@@ -318,20 +324,29 @@ class _JournalPageState extends State<JournalPage> {
       }),
       onLongPress: t == null ? null : _manageTags,
       behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: on ? P.brown : Colors.transparent,
-          borderRadius: princeRadiusPill,
-        ),
-        child: Text(
-          t ?? '全部',
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: 0.4,
-            color: on ? Colors.white : P.ink2,
-            fontWeight: on ? FontWeight.w500 : FontWeight.w400,
-          ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              t ?? '全部',
+              style: TextStyle(
+                fontSize: 12.5,
+                letterSpacing: 0.4,
+                color: on ? P.brown : P.ink2,
+                fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+            const SizedBox(height: 4),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              width: on ? 14 : 0,
+              height: 2,
+              color: P.brown,
+            ),
+          ],
         ),
       ),
     );
@@ -497,9 +512,7 @@ class _JournalPageState extends State<JournalPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
         child: SingleChildScrollView(
@@ -542,17 +555,19 @@ class _JournalPageState extends State<JournalPage> {
                 ],
               ),
               const SizedBox(height: 16),
+              // 正文直接印在纸上，上下两条细线定界，不再套米黄圆角卡
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
-                decoration: BoxDecoration(
-                  color: P.creamCard,
-                  borderRadius: princeRadius,
-                  border: Border.all(color: P.creamLine, width: 1),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: const BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: P.line),
+                    bottom: BorderSide(color: P.line),
+                  ),
                 ),
                 child: Text(
                   e.text,
-                  style: const TextStyle(fontSize: 14, color: P.ink, height: 1.85),
+                  style: const TextStyle(fontSize: 14.5, color: P.ink, height: 1.85),
                 ),
               ),
               const SizedBox(height: 20),
@@ -563,11 +578,8 @@ class _JournalPageState extends State<JournalPage> {
                       onTap: () => Navigator.pop(ctx, 'edit'),
                       behavior: HitTestBehavior.opaque,
                       child: Container(
-                        height: 46,
-                        decoration: const BoxDecoration(
-                          color: P.brownSoft,
-                          borderRadius: princeRadiusPill,
-                        ),
+                        height: 44,
+                        decoration: const BoxDecoration(color: P.brownSoft),
                         child: const Center(
                           child: Text(
                             '编辑',
@@ -587,11 +599,8 @@ class _JournalPageState extends State<JournalPage> {
                       onTap: () => Navigator.pop(ctx, 'del'),
                       behavior: HitTestBehavior.opaque,
                       child: Container(
-                        height: 46,
-                        decoration: const BoxDecoration(
-                          color: P.roseSoft,
-                          borderRadius: princeRadiusPill,
-                        ),
+                        height: 44,
+                        decoration: const BoxDecoration(color: P.roseSoft),
                         child: const Center(
                           child: Text(
                             '删除',
@@ -632,9 +641,7 @@ class _JournalPageState extends State<JournalPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
@@ -665,8 +672,10 @@ class _JournalPageState extends State<JournalPage> {
                 ),
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                  decoration: const BoxDecoration(color: P.blueSoft, borderRadius: cardRadius),
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: P.line2)),
+                  ),
                   child: TextField(
                     controller: textC,
                     autofocus: true,
@@ -674,8 +683,8 @@ class _JournalPageState extends State<JournalPage> {
                     maxLines: 8,
                     style: const TextStyle(fontSize: 14, color: C.ink, height: 1.8),
                     decoration: const InputDecoration(
-                      hintText: '写点什么',
-                      hintStyle: TextStyle(fontSize: 13, color: C.hint),
+                      hintText: '想补点什么…',
+                      hintStyle: TextStyle(fontSize: 13, color: P.hint),
                       border: InputBorder.none,
                       isCollapsed: true,
                       contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -733,7 +742,7 @@ class _JournalPageState extends State<JournalPage> {
     if (text.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('内容不能为空'), duration: Duration(seconds: 2)),
+        const SnackBar(content: Text('纸还是白的，写一句再存吧'), duration: Duration(seconds: 2)),
       );
       return;
     }
@@ -745,9 +754,9 @@ class _JournalPageState extends State<JournalPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('删除这条记录'),
-        content: const Text('删除后无法恢复。'),
+        content: const Text('删掉就找不回来啦。'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('再想想')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('删除')),
         ],
       ),
@@ -757,10 +766,11 @@ class _JournalPageState extends State<JournalPage> {
 
   Widget _empty() {
     return PrinceEmpty(
-      art: PrinceArt.hero,
-      artHeight: 190,
+      // 空状态正好对上书里那句「请给我画一只羊」：让绵羊来接第一句话
+      art: PrinceArt.sheep,
+      artHeight: 158,
       title: '还没有记录',
-      subtitle: '“请给我画一只羊。”\n写下第一句，就从这里开始。',
+      subtitle: '“请给我画一只羊。”\n小绵羊先坐这儿，等你写下第一句。',
       action: '写下此刻',
       onAction: () {
         _focus.requestFocus();
@@ -769,23 +779,25 @@ class _JournalPageState extends State<JournalPage> {
     );
   }
 
-  /// 分类下没有记录（别处还有）：一句提示，不摆大插画
+  /// 分类下没有记录（别处还有）：摊开一本空本子，一句提示，不摆大插画
   Widget _tagEmpty() {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 34),
+      padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
         children: [
+          const PrinceArt(PrinceArt.bookOpen, height: 46),
+          const SizedBox(height: 12),
           const Text(
-            '这一类还没有记录',
-            style: TextStyle(fontSize: 13, color: C.hint, letterSpacing: 0.4),
+            '这一格还空着，没留下笔迹',
+            style: TextStyle(fontSize: 13, color: P.hint, letterSpacing: 0.4),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           GestureDetector(
             onTap: () => setState(() => _filter = null),
             behavior: HitTestBehavior.opaque,
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text('看全部', style: TextStyle(fontSize: 12.5, color: C.accent)),
+              child: Text('翻翻全部', style: TextStyle(fontSize: 12.5, color: C.accent)),
             ),
           ),
         ],
@@ -802,9 +814,17 @@ class _JournalPageState extends State<JournalPage> {
         child: SizedBox(
           height: 44,
           child: Center(
-            child: Text(
-              '导出全部日记',
-              style: const TextStyle(fontSize: 12, color: C.ink2, letterSpacing: 0.5),
+            // 一排小字前排一枚邮票：把这些日记寄出去
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                PrinceArt(PrinceArt.stamp, height: 18),
+                SizedBox(width: 7),
+                Text(
+                  '把日记打包寄走',
+                  style: TextStyle(fontSize: 12, color: C.ink2, letterSpacing: 0.5),
+                ),
+              ],
             ),
           ),
         ),
@@ -820,9 +840,7 @@ class _JournalPageState extends State<JournalPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: C.paper2,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: ListenableBuilder(
@@ -836,12 +854,12 @@ class _JournalPageState extends State<JournalPage> {
                 Center(child: _handleBar()),
                 const SizedBox(height: 18),
                 const Text(
-                  '编辑标签',
+                  '整理分类',
                   style: TextStyle(fontSize: 16, color: C.ink, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  '改名会同步更新已有记录上的标签。',
+                  '改个名字，以前记下的也会跟着换。',
                   style: TextStyle(fontSize: 11, color: C.hint, height: 1.6),
                 ),
                 const SizedBox(height: 10),
@@ -851,17 +869,19 @@ class _JournalPageState extends State<JournalPage> {
                   children: [
                     Expanded(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        decoration: const BoxDecoration(color: C.accentSoft, borderRadius: cardRadius),
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: const BoxDecoration(
+                          border: Border(bottom: BorderSide(color: P.line2)),
+                        ),
                         child: TextField(
                           controller: addC,
                           style: const TextStyle(fontSize: 14, color: C.ink),
                           decoration: const InputDecoration(
-                            hintText: '新标签名',
+                            hintText: '给新分类起个名字',
                             hintStyle: TextStyle(color: C.hint, fontSize: 13),
                             border: InputBorder.none,
                             isCollapsed: true,
-                            contentPadding: EdgeInsets.symmetric(vertical: 13),
+                            contentPadding: EdgeInsets.symmetric(vertical: 11),
                           ),
                         ),
                       ),
@@ -948,7 +968,7 @@ class _JournalPageState extends State<JournalPage> {
     final v = await showDialog<String>(
       context: ctx,
       builder: (dctx) => AlertDialog(
-        title: const Text('修改标签名'),
+        title: const Text('换个分类名'),
         content: TextField(
           controller: c,
           autofocus: true,
@@ -973,10 +993,6 @@ class _JournalPageState extends State<JournalPage> {
   }
 
   Widget _handleBar() {
-    return Container(
-      width: 36,
-      height: 4,
-      decoration: BoxDecoration(color: C.line2, borderRadius: BorderRadius.circular(2)),
-    );
+    return Container(width: 36, height: 3, color: C.line2);
   }
 }

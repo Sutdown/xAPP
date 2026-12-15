@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../fmt.dart';
+import '../prince/art.dart';
 import '../prince/paper.dart';
 import '../prince/theme.dart';
 import '../settings.dart';
@@ -17,7 +18,7 @@ import '../theme.dart';
 /// 选项用文字页签（暖棕短横线标选中），和记录页、底栏是同一套语法。
 class SettingsPage extends StatelessWidget {
   /// 与 pubspec.yaml 的 version 同步
-  static const _version = '0.2.2+4';
+  static const _version = '1.0.0+6';
 
   const SettingsPage({super.key});
 
@@ -30,17 +31,32 @@ class SettingsPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            const Text('设置', style: T.h2),
-            const SizedBox(height: 7),
-            const Text(
-              '从哪开始，怎么看它',
-              style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('设置', style: T.h2),
+                      SizedBox(height: 7),
+                      Text(
+                        '先翻哪一页，时间怎么写',
+                        style: TextStyle(fontSize: 12, color: P.ink2, letterSpacing: 0.3),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // 合上的小蓝书：这一页管的是这本小书怎么用
+                const PrinceArt(PrinceArt.bookClosed, height: 46),
+              ],
             ),
-            const SizedBox(height: 26),
-            const PrinceOverline('偏好'),
+            const SizedBox(height: 22),
+            const PrinceOverline('小习惯'),
             _block(
               '启动时打开',
-              hint: '下次启动生效',
+              hint: '下次打开时换过来',
               PrinceTextTabs(['种下', '记录', '生长'], index: s.startTab, onTap: (i) {
                 if (s.haptics) HapticFeedback.selectionClick();
                 s.setStartTab(i);
@@ -60,21 +76,42 @@ class SettingsPage extends StatelessWidget {
             const PrinceHairline(),
             _row(
               '轻触反馈',
-              hint: '勾选和保存时轻震一下',
+              hint: '打勾和保存的时候，指尖轻轻震一下',
               _switch(s.haptics, (v) {
                 s.setHaptics(v);
                 if (v) HapticFeedback.selectionClick();
               }),
             ),
             const SizedBox(height: 28),
-            const PrinceOverline('关于'),
+            const PrinceOverline('关于这本小书'),
             _row('版本', _value(_version.replaceFirst('+', ' · '))),
             const PrinceHairline(),
-            _row('数据', _value('只在这台设备')),
+            _row('数据', _value('只住在这一台手机里')),
             const SizedBox(height: 30),
+            // 页脚一条飘着的围巾，和那句「不经过任何服务器」一起落在纸的末尾
+            const Center(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  PrinceArt(PrinceArt.scarf, height: 36),
+                  // 围巾被风吹起，旁边带上两颗小星
+                  Positioned(
+                    top: -2,
+                    left: -16,
+                    child: PrinceStar(size: 6, color: Color(0xFFEBCB93)),
+                  ),
+                  Positioned(
+                    bottom: 2,
+                    right: -14,
+                    child: PrinceStar(size: 5, color: Color(0xFFE3B7B4)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
             const Center(
               child: Text(
-                '写下的东西不上传，也不经过任何服务器',
+                '写下的每一句都留在本机，不上传，也不路过谁',
                 style: TextStyle(fontSize: 10.5, color: P.faint, letterSpacing: 0.5),
               ),
             ),
@@ -146,7 +183,8 @@ class SettingsPage extends StatelessWidget {
         style: const TextStyle(fontSize: 12, color: P.hint, letterSpacing: 0.3),
       );
 
-  /// 开关：自己画。比系统 Switch 小一圈、用暖棕色，摆在纸上不抢戏。
+  /// 开关：自己画。直角轨道 + 方形滑钮，和纸面页签同一套直角语言，
+  /// 不用圆角胶囊，也不跟系统 Switch 抢戏。
   Widget _switch(bool on, ValueChanged<bool> onChanged) {
     return GestureDetector(
       onTap: () => onChanged(!on),
@@ -154,21 +192,24 @@ class SettingsPage extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOut,
-        width: 40,
-        height: 22,
-        padding: const EdgeInsets.all(2.5),
+        width: 38,
+        height: 20,
+        padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: on ? P.brown : P.track,
-          borderRadius: princeRadiusPill,
+          border: Border.all(color: on ? P.brown : P.line2, width: 1),
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 160),
           curve: Curves.easeOut,
           alignment: on ? Alignment.centerRight : Alignment.centerLeft,
           child: Container(
-            width: 17,
-            height: 17,
-            decoration: const BoxDecoration(color: P.card, shape: BoxShape.circle),
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: P.card,
+              border: Border.all(color: on ? P.brown : P.line2, width: 1),
+            ),
           ),
         ),
       ),

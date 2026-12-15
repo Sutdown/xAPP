@@ -12,6 +12,7 @@ import 'pages/me_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/skills_page.dart';
 import 'pages/todo_page.dart';
+import 'prince/art.dart';
 import 'prince/drawer.dart';
 import 'prince/icon.dart';
 import 'prince/nav.dart';
@@ -93,7 +94,7 @@ class _HomeState extends State<Home> {
     final count = widget.store.entries.length;
     if (count == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('还没有内容可以导出'), duration: Duration(seconds: 2)),
+        const SnackBar(content: Text('本子还是空的，没东西可打包'), duration: Duration(seconds: 2)),
       );
       return;
     }
@@ -102,10 +103,10 @@ class _HomeState extends State<Home> {
     final r = await exportTextFile(md, name, subject: 'Trace 备份');
     if (!mounted) return;
     final msg = r.fileWritten
-        ? '已生成 $name，在分享面板里选「保存到文件」'
+        ? '打包好啦：$name，在分享面板里选「保存到文件」'
         : r.shared
-            ? '已开始下载 $name'
-            : '导出失败，内容已复制到剪贴板';
+            ? '开始下载啦：$name'
+            : '打包没成功，内容已经放进剪贴板啦';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
     );
@@ -219,16 +220,23 @@ class _Header extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const PrinceIcon(PrinceGlyph.menu, size: 18, color: P.ink2, stroke: 1.3),
-              const SizedBox(width: 9),
+              const PrinceIcon(PrinceGlyph.menu, size: 20, color: P.ink2, stroke: 1.4),
+              const SizedBox(width: 10),
               const Text(
                 'TRACE',
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12.5,
                   color: P.ink2,
-                  letterSpacing: 3,
+                  letterSpacing: 3.4,
                   fontWeight: FontWeight.w500,
+                  height: 1,
                 ),
+              ),
+              const SizedBox(width: 5),
+              // 词标右上角落一颗小星，像印在扉页上的那一点金
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: PrinceStar(size: 5, color: Color(0xFFE2C48D)),
               ),
             ],
           ),

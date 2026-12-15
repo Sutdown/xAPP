@@ -1,7 +1,7 @@
 ﻿name: memo
 description: "Trace - 个人日程与能力记录"
 publish_to: 'none'
-version: 0.2.3+5
+version: 1.0.0+6
 
 environment:
   sdk: ^3.14.3
@@ -30,10 +30,27 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # 只挂三张正式插画；hero_boy_fox / rose_dome / planet_flat 是源文件，别进包
+    # 正式插画（透明底）
     - assets/prince/hero.png
     - assets/prince/planet.png
     - assets/prince/rose.png
+    # 贴纸总集裁出的元素（tools/sheet_assets.py）
+    - assets/prince/fox.png
+    - assets/prince/prince_fox_sit.png
+    - assets/prince/prince_hug_fox.png
+    - assets/prince/dome_rose.png
+    - assets/prince/watering_can.png
+    - assets/prince/sheep.png
+    - assets/prince/moon.png
+    - assets/prince/stamp.png
+    - assets/prince/scarf.png
+    - assets/prince/crown.png
+    - assets/prince/stars.png
+    - assets/prince/cloud.png
+    - assets/prince/book_open.png
+    - assets/prince/book_closed.png
+    - assets/prince/sheep_sleep.png
+    - assets/prince/plane.png
     # 人设头像：从上面三张里裁出的角色（tools/persona_avatars.py）
     - assets/prince/avatar_boy.png
     - assets/prince/avatar_fox.png

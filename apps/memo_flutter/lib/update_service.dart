@@ -77,7 +77,7 @@ class ReleaseInfo {
       tag: tag,
       version: parsedTag.version,
       buildNumber: parsedTag.buildNumber,
-      notes: notes.isEmpty ? '暂无更新说明。' : notes,
+      notes: notes.isEmpty ? '这次没写更新说明，先试试看吧。' : notes,
       apkUrl: apkUrl,
     );
   }
@@ -173,13 +173,13 @@ class UpdateService {
         await showUpdateDialog(context, release);
         break;
       case UpdateOutcome.skipped:
-        if (!quiet && !force) _showMessage(context, '刚刚检查过，请稍后再试');
+        if (!quiet && !force) _showMessage(context, '刚看过啦，歇一会儿再来问吧');
         break;
       case UpdateOutcome.upToDate:
-        if (!quiet) _showMessage(context, '已是最新版本');
+        if (!quiet) _showMessage(context, '已经是最新的啦，没落下什么');
         break;
       case UpdateOutcome.failed:
-        if (!quiet) _showMessage(context, '检查更新失败，稍后再试');
+        if (!quiet) _showMessage(context, '这次没连上更新源，过会儿再试试');
         break;
     }
   }
@@ -191,7 +191,7 @@ class UpdateService {
     final shouldDownload = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('发现新版本 ${release.version}'),
+        title: Text('新版本 ${release.version} 来啦'),
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
@@ -200,8 +200,8 @@ class UpdateService {
                 Text(release.notes),
                 const SizedBox(height: 12),
                 const Text(
-                  '更新是覆盖安装：手机上已写的记录、待办和设置都会保留。\n'
-                  '安装时若系统询问，请允许「安装未知应用」。',
+                  '直接盖上去装就好：记录、待办和设置都会乖乖留着。\n'
+                  '安装时要是系统问起，记得允许「安装未知应用」哦。',
                   style: TextStyle(fontSize: 12, color: C.ink2, height: 1.5),
                 ),
               ],
@@ -235,7 +235,7 @@ class UpdateService {
     }
 
     final progress = ValueNotifier<double?>(null);
-    final label = ValueNotifier<String>('正在下载安装包…');
+    final label = ValueNotifier<String>('正在把新版本接过来…');
     final navigator = Navigator.of(context, rootNavigator: true);
     showDialog<void>(
       context: context,
@@ -263,15 +263,15 @@ class UpdateService {
 
     switch (result.status) {
       case InstallStatus.installerOpened:
-        _showMessage(context, '已打开系统安装页，点「安装」即可，记录会保留');
+        _showMessage(context, '安装页打开啦，点一下「安装」就好，小本子里的东西都会留着');
         break;
       case InstallStatus.needsPermission:
-        _showMessage(context, '请允许「安装未知应用」后回到 Trace，再点一次更新');
+        _showMessage(context, '给它一个「安装未知应用」的许可，再回来点一次更新吧');
         break;
       case InstallStatus.failed:
         _showMessage(
           context,
-          result.message == null ? '应用内更新失败，改用浏览器下载' : '${result.message}，改用浏览器下载',
+          result.message == null ? '这条路没走通，换浏览器把新版本接回来' : '${result.message}，换浏览器把新版本接回来',
         );
         await _openInBrowser(context, release);
         break;
@@ -286,10 +286,10 @@ class UpdateService {
     try {
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched && context.mounted) {
-        _showMessage(context, '无法打开下载链接');
+        _showMessage(context, '下载链接没打开，稍后再试试吧');
       }
     } catch (_) {
-      if (context.mounted) _showMessage(context, '无法打开下载链接');
+      if (context.mounted) _showMessage(context, '下载链接没打开，稍后再试试吧');
     }
   }
 
@@ -347,7 +347,7 @@ class _ProgressDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('正在更新'),
+      title: const Text('稍等一下下'),
       content: SizedBox(
         width: 260,
         child: Column(
@@ -364,19 +364,16 @@ class _ProgressDialog extends StatelessWidget {
             const SizedBox(height: 14),
             ValueListenableBuilder<double?>(
               valueListenable: progress,
-              builder: (_, value, _) => ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: value,
-                  minHeight: 6,
-                  backgroundColor: C.trackOff,
-                  valueColor: const AlwaysStoppedAnimation<Color>(C.accent),
-                ),
+              builder: (_, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                backgroundColor: C.trackOff,
+                valueColor: const AlwaysStoppedAnimation<Color>(C.accent),
               ),
             ),
             const SizedBox(height: 12),
             const Text(
-              '下载完成后会自动打开系统安装页',
+              '接好了会自动打开安装页，不用一直盯着',
               style: TextStyle(fontSize: 11.5, color: C.hint),
             ),
           ],

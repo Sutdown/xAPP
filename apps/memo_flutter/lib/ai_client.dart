@@ -30,7 +30,7 @@ class AiClient {
     required List<Map<String, dynamic>> messages,
     String errorSubject = '对方',
   }) async {
-    if (messages.isEmpty) throw const AiException('说点什么吧');
+    if (messages.isEmpty) throw const AiException('先说句话吧');
 
     late final http.Response r;
     try {
@@ -53,9 +53,9 @@ class AiClient {
           )
           .timeout(timeout);
     } on http.ClientException catch (e) {
-      throw AiException('网络好像开了小差：${e.message}');
+      throw AiException('网络好像开了个小差：${e.message}');
     } on Exception {
-      throw const AiException('连不上网络，检查一下再试试');
+      throw const AiException('网络没连上，看看信号再来找它吧');
     }
 
     if (r.statusCode != 200) {
@@ -67,7 +67,7 @@ class AiClient {
         // 上游返回的不是 JSON，忽略细节即可，不要把原文回显给用户
       }
       throw AiException(
-        '$errorSubject这边暂时回不了话（${r.statusCode}）'
+        '$errorSubject这会儿没接上话（${r.statusCode}），等会儿再喊一声'
         '${detail.isEmpty ? '' : '：$detail'}',
       );
     }
@@ -78,13 +78,13 @@ class AiClient {
       final content =
           (choices.first as Map<String, dynamic>)['message']?['content'] as String?;
       if (content == null || content.trim().isEmpty) {
-        throw const AiException('这次没收到内容，再说一遍试试');
+        throw const AiException('这回没听清，再说一遍试试');
       }
       return content.trim();
     } on AiException {
       rethrow;
     } catch (_) {
-      throw const AiException('回复解析失败了，再说一遍试试');
+      throw const AiException('它回的话没看明白，再说一遍试试');
     }
   }
 }

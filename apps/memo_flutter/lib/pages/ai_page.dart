@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai_personas.dart';
 import '../ai_service.dart';
+import '../prince/art.dart';
 import '../prince/theme.dart';
 import '../store.dart';
 import '../theme.dart';
@@ -86,7 +87,7 @@ class _AiPageState extends State<AiPage> {
       setState(() => _error = e.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = '出了点小状况，再试一次吧');
+      setState(() => _error = '刚刚走神了一下，再试一次吧');
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -128,9 +129,7 @@ class _AiPageState extends State<AiPage> {
     final picked = await showModalBottomSheet<AiPersona>(
       context: context,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
@@ -141,11 +140,8 @@ class _AiPageState extends State<AiPage> {
               Center(
                 child: Container(
                   width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: P.line2,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                  height: 3,
+                  color: P.line2,
                 ),
               ),
               const SizedBox(height: 18),
@@ -234,15 +230,25 @@ class _AiPageState extends State<AiPage> {
             _header(),
             const Divider(height: 1, color: P.line),
             Expanded(
-              child: ListView.builder(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                itemCount:
-                    _messages.length + (_error != null ? 1 : 0) + (_busy ? 1 : 0),
-                itemBuilder: (context, i) {
-                  if (i < _messages.length) return _bubble(_messages[i]);
-                  if (_error != null) return _errorCard(_error!);
-                  return _typing();
+              child: Builder(
+                builder: (context) {
+                  // 还没开口时，让小王子和狐狸坐在空白里陪你
+                  final showWelcome =
+                      _messages.length == 1 && !_busy && _error == null;
+                  return ListView.builder(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                    itemCount: _messages.length +
+                        (showWelcome ? 1 : 0) +
+                        (_error != null ? 1 : 0) +
+                        (_busy ? 1 : 0),
+                    itemBuilder: (context, i) {
+                      if (i < _messages.length) return _bubble(_messages[i]);
+                      if (showWelcome) return _welcomeArt();
+                      if (_error != null) return _errorCard(_error!);
+                      return _typing();
+                    },
+                  );
                 },
               ),
             ),
@@ -304,7 +310,7 @@ class _AiPageState extends State<AiPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${_persona.subtitle} · ${widget.store.entries.length} 条记录',
+                  '${_persona.subtitle} · 读过你 ${widget.store.entries.length} 条小记',
                   style: T.note,
                 ),
               ],
@@ -315,7 +321,7 @@ class _AiPageState extends State<AiPage> {
             onTap: _clear,
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-              child: Text('新对话', style: TextStyle(fontSize: 11, color: P.hint)),
+              child: Text('重新聊', style: TextStyle(fontSize: 11, color: P.hint)),
             ),
           ),
         ],
@@ -360,19 +366,57 @@ class _AiPageState extends State<AiPage> {
             const SizedBox(width: 9),
           ],
           Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              decoration: BoxDecoration(
-                color: mine ? P.blueSoft : P.card,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(18),
-                  topRight: const Radius.circular(18),
-                  bottomLeft: Radius.circular(mine ? 18 : 6),
-                  bottomRight: Radius.circular(mine ? 6 : 18),
-                ),
-                border: mine ? null : Border.all(color: P.cardLine, width: 1),
+            child: mine
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: const BoxDecoration(color: P.blueSoft),
+                    child: Text(m.content, style: T.body),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(m.content, style: T.body),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 新对话的留白：抱着狐狸的小王子，不用说话也像有人陪着。
+  /// 头顶挂一弯月亮、旁边落几颗小星，像夜里坐在屋顶上聊天。
+  Widget _welcomeArt() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 30, bottom: 10),
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: const [
+              PrinceArt(PrinceArt.princeHugFox, height: 174),
+              Positioned(
+                top: -10,
+                right: -30,
+                child: PrinceArt(PrinceArt.moon, height: 26),
               ),
-              child: Text(m.content, style: T.body),
+              Positioned(
+                top: 12,
+                left: -24,
+                child: PrinceStar(size: 8, color: Color(0xFFEBCB93)),
+              ),
+              Positioned(
+                top: 46,
+                left: -10,
+                child: PrinceStar(size: 5, color: Color(0xFFE3B7B4)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            '慢慢说，我在听',
+            style: TextStyle(
+              fontSize: 11.5,
+              color: P.hint,
+              letterSpacing: 0.6,
             ),
           ),
         ],
@@ -384,12 +428,12 @@ class _AiPageState extends State<AiPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(width: 37),
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              decoration: plainCard(),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 2, top: 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -429,11 +473,7 @@ class _AiPageState extends State<AiPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
             decoration: plainCard(),
-            child: const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 1.6, color: C.ink),
-            ),
+            child: const _StarTyping(),
           ),
         ],
       ),
@@ -457,8 +497,9 @@ class _AiPageState extends State<AiPage> {
         children: [
           Expanded(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13),
-              decoration: const BoxDecoration(color: P.blueSoft, borderRadius: pillRadius),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: P.line2)),
+              ),
               child: TextField(
                 controller: _ctrl,
                 minLines: 1,
@@ -467,11 +508,11 @@ class _AiPageState extends State<AiPage> {
                 onSubmitted: (_) => _send(),
                 style: T.body,
                 decoration: InputDecoration(
-                  hintText: '和${_persona.label}说点什么…',
+                  hintText: '跟${_persona.label}说点什么吧…',
                   hintStyle: const TextStyle(fontSize: 14, color: P.hint),
                   border: InputBorder.none,
                   isCollapsed: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
             ),
@@ -481,22 +522,67 @@ class _AiPageState extends State<AiPage> {
             behavior: HitTestBehavior.opaque,
             onTap: _busy ? null : _send,
             child: Container(
-              width: 40,
-              height: 40,
+              width: 38,
+              height: 38,
               decoration: BoxDecoration(
                 color: _busy ? P.faint : P.brown,
-                shape: BoxShape.circle,
               ),
               child: const Center(
-                child: Text(
-                  '↑',
-                  style: TextStyle(fontSize: 18, color: Colors.white),
-                ),
+                child: Icon(Icons.arrow_upward_rounded, size: 18, color: Colors.white),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 「正在想」的三颗小星：一颗接一颗亮起来，又慢慢暗下去，
+/// 像有人坐在对面，点了点指尖，正琢磨怎么开口。
+class _StarTyping extends StatefulWidget {
+  const _StarTyping();
+
+  @override
+  State<_StarTyping> createState() => _StarTypingState();
+}
+
+class _StarTypingState extends State<_StarTyping> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1080),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  double _pulse(int i) {
+    final t = (_c.value + i * 0.22) % 1.0;
+    final x = 1 - (2 * t - 1).abs();
+    return x * x * (3 - 2 * x);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Opacity(
+                opacity: 0.3 + 0.7 * _pulse(i),
+                child: PrinceStar(size: i == 1 ? 8 : 6, color: P.gold),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

@@ -40,16 +40,30 @@ class SkillsPage extends StatelessWidget {
                             const Spacer(),
                             Padding(
                               padding: const EdgeInsets.only(bottom: 4, right: 2),
-                              child: Text('共 ${store.skills.length} 项', style: T.note),
+                              child: Text('共 ${store.skills.length} 棵小苗', style: T.note),
                             ),
                           ],
                         ),
                         // 原来「慢慢长大」和「N 个里程碑」分两行，各占 15px 又各带一段间距；
                         // 两者都是副标题级的短句，并成一行省一整段高度。
                         const SizedBox(height: 6),
-                        Text(
-                          '和王子一起，慢慢长大 · $totalBreak 个里程碑',
-                          style: const TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.3),
+                        Row(
+                          children: [
+                            const Text(
+                              '和王子一起慢慢养 · ',
+                              style: TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.3),
+                            ),
+                            const PrinceArt(PrinceArt.crown, height: 12),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$totalBreak 个里程碑',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: P.ink2,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -137,9 +151,7 @@ class SkillsPage extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) {
           final canAdd = nameC.text.trim().isNotEmpty;
@@ -154,11 +166,8 @@ class SkillsPage extends StatelessWidget {
                   Center(
                     child: Container(
                       width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: C.line2,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      height: 3,
+                      color: C.line2,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -181,19 +190,21 @@ class SkillsPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    decoration: const BoxDecoration(color: P.creamCard, borderRadius: cardRadius),
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: P.line2)),
+                    ),
                     child: TextField(
                       controller: nameC,
                       autofocus: true,
-                      style: const TextStyle(fontSize: 14, color: P.ink),
+                      style: const TextStyle(fontSize: 15, color: P.ink),
                       onChanged: (_) => setSheet(() {}),
                       decoration: const InputDecoration(
-                        hintText: '比如 写作、英语口语、AI 工程',
-                        hintStyle: TextStyle(fontSize: 13, color: P.hint),
+                        hintText: '比如 写作、英语口语、早睡早起',
+                        hintStyle: TextStyle(fontSize: 13.5, color: P.hint),
                         border: InputBorder.none,
                         isCollapsed: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 13),
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
@@ -238,10 +249,9 @@ class SkillsPage extends StatelessWidget {
                   GestureDetector(
                     onTap: canAdd ? () => Navigator.pop(ctx, true) : null,
                     child: Container(
-                      height: 48,
+                      height: 46,
                       decoration: BoxDecoration(
-                        color: canAdd ? P.ink : P.track,
-                        borderRadius: princeRadiusPill,
+                        color: canAdd ? P.brown : P.track,
                       ),
                       child: Center(
                         child: Text(
@@ -299,29 +309,40 @@ class _MonthHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '这个月专注',
+                '这个月的小脚印',
                 style: TextStyle(fontSize: 11.5, color: P.ink2, letterSpacing: 0.4),
               ),
               SizedBox(height: 5),
               Text(
-                '记下节点，不是赶进度',
+                '一笔一笔，不赶路',
                 style: TextStyle(fontSize: 10.5, color: P.hint, letterSpacing: 0.2),
               ),
             ],
           ),
           const Spacer(),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('$count', style: T.number.copyWith(fontSize: 26)),
-              const SizedBox(width: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('$count', style: T.number.copyWith(fontSize: 26)),
+                  const SizedBox(width: 4),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 1),
+                    child: Text(
+                      '个节点',
+                      style: TextStyle(fontSize: 11.5, color: P.ink2),
+                    ),
+                  ),
+                ],
+              ),
+              // 数字旁落一颗小星：这个月每一个节点都算数
+              const SizedBox(width: 6),
               const Padding(
-                padding: EdgeInsets.only(bottom: 1),
-                child: Text(
-                  '个节点',
-                  style: TextStyle(fontSize: 11.5, color: P.ink2),
-                ),
+                padding: EdgeInsets.only(bottom: 4),
+                child: PrinceStar(size: 7, color: Color(0xFFE2C48D)),
               ),
             ],
           ),
@@ -387,23 +408,33 @@ class _SkillCard extends StatelessWidget {
                 GestureDetector(
                   onTap: () => _editPercent(context),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // 28px 的数字把标题行撑到 31px 高，一屏少半张卡；
-                      // 22px 仍然是一行里最重的字，但不再主导卡片高度
-                      Text(
-                        '$pct',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          color: C.ink,
-                          fontWeight: FontWeight.w400,
-                          height: 1,
-                          letterSpacing: -0.8,
-                        ),
+                      // 进度走满 100%，给数字戴一顶小王冠：这一项长成了
+                      if (pct >= 100) ...[
+                        const PrinceArt(PrinceArt.crown, height: 15),
+                        const SizedBox(width: 5),
+                      ],
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          // 28px 的数字把标题行撑到 31px 高，一屏少半张卡；
+                          // 22px 仍然是一行里最重的字，但不再主导卡片高度
+                          Text(
+                            '$pct',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              color: C.ink,
+                              fontWeight: FontWeight.w400,
+                              height: 1,
+                              letterSpacing: -0.8,
+                            ),
+                          ),
+                          const SizedBox(width: 1),
+                          const Text('%', style: TextStyle(fontSize: 10.5, color: C.hint)),
+                        ],
                       ),
-                      const SizedBox(width: 1),
-                      const Text('%', style: TextStyle(fontSize: 10.5, color: C.hint)),
                     ],
                   ),
                 ),
@@ -425,7 +456,7 @@ class _SkillCard extends StatelessWidget {
                       PrinceStar(size: 6, color: Color(0xFFE8CB94)),
                       SizedBox(width: 6),
                       Text(
-                        '还没有节点，加第一个',
+                        '还没冒芽，记下第一个吧',
                         style: TextStyle(fontSize: 11, color: C.hint),
                       ),
                     ],
@@ -454,7 +485,7 @@ class _SkillCard extends StatelessWidget {
             const SizedBox(width: 9),
             Expanded(
               child: Text(
-                empty ? '这一笔还没写备注' : text,
+                empty ? '这一笔忘了写备注' : text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -500,14 +531,17 @@ class _SkillCard extends StatelessWidget {
       width: 44,
       child: Row(
         children: [
-          Container(
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: big ? C.rose : C.faint,
+          if (big)
+            const PrinceArt(PrinceArt.crown, height: 12)
+          else
+            Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: C.faint,
+              ),
             ),
-          ),
           const SizedBox(width: 5),
           Text(
             big ? '里程碑' : '推进',
@@ -555,9 +589,7 @@ class _SkillCard extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.82),
         child: Column(
@@ -598,8 +630,8 @@ class _SkillCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     nodes.isEmpty
-                        ? '还没有节点'
-                        : '共 ${nodes.length} 个节点 · 其中 $bigCount 个大节点',
+                        ? '还没冒芽'
+                        : '共 ${nodes.length} 个脚印 · 其中 $bigCount 个是大日子',
                     style: const TextStyle(fontSize: 11, color: C.hint, letterSpacing: 0.4),
                   ),
                   if (s.note.isNotEmpty) ...[
@@ -619,11 +651,18 @@ class _SkillCard extends StatelessWidget {
             Flexible(
               child: nodes.isEmpty
                   ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 46),
+                      padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(
-                        child: Text(
-                          '点下面的「添加节点」记下第一个',
-                          style: TextStyle(fontSize: 12, color: C.hint, letterSpacing: 0.4),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PrinceStar(size: 7, color: Color(0xFFE8CB94)),
+                            SizedBox(height: 9),
+                            Text(
+                              '还没冒芽呢，点下面「添加节点」种下第一颗',
+                              style: TextStyle(fontSize: 12, color: C.hint, letterSpacing: 0.4),
+                            ),
+                          ],
                         ),
                       ),
                     )
@@ -645,7 +684,7 @@ class _SkillCard extends StatelessWidget {
                 },
                 child: Container(
                   height: 46,
-                  decoration: inkBlock(),
+                  decoration: BoxDecoration(color: P.brown),
                   child: const Center(
                     child: Text(
                       '添加节点',
@@ -770,9 +809,7 @@ class _SkillCard extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
@@ -785,7 +822,7 @@ class _SkillCard extends StatelessWidget {
                 Center(child: _handleBar()),
                 const SizedBox(height: 18),
                 Text(
-                  '给「${skill.name}」加一个节点',
+                  '给「${skill.name}」再添一个脚印',
                   style: const TextStyle(fontSize: 15, color: C.ink, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 18),
@@ -793,7 +830,7 @@ class _SkillCard extends StatelessWidget {
                   children: [
                     _typeCard('推进', '每天一点', 1, level, (v) => setSheet(() => level = v)),
                     const SizedBox(width: 10),
-                    _typeCard('里程碑', '明显的突破', 2, level, (v) => setSheet(() => level = v)),
+                    _typeCard('里程碑', '值得记一笔的大日子', 2, level, (v) => setSheet(() => level = v)),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -808,8 +845,10 @@ class _SkillCard extends StatelessWidget {
                     if (picked != null) setSheet(() => date = picked);
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-                    decoration: const BoxDecoration(color: P.blueSoft, borderRadius: cardRadius),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: P.line2)),
+                    ),
                     child: Row(
                       children: [
                         const Text('日期', style: TextStyle(fontSize: 12.5, color: C.ink2)),
@@ -826,15 +865,17 @@ class _SkillCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: const BoxDecoration(color: P.blueSoft, borderRadius: cardRadius),
+                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: P.line2)),
+                  ),
                   child: TextField(
                     controller: noteC,
                     maxLines: 3,
                     minLines: 1,
                     style: const TextStyle(fontSize: 14, color: C.ink),
                     decoration: const InputDecoration(
-                      hintText: '记一句这个节点（可选）',
+                      hintText: '给这个脚印写句话（可选）',
                       hintStyle: TextStyle(color: C.hint, fontSize: 13),
                       border: InputBorder.none,
                       isCollapsed: true,
@@ -849,8 +890,8 @@ class _SkillCard extends StatelessWidget {
                     Navigator.pop(ctx);
                   },
                   child: Container(
-                    height: 48,
-                    decoration: inkBlock(),
+                    height: 46,
+                    decoration: BoxDecoration(color: P.brown),
                     child: const Center(
                       child: Text(
                         '添加',
@@ -882,7 +923,6 @@ class _SkillCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
             color: on ? C.accent : Colors.transparent,
-            borderRadius: cardRadius,
             border: Border.all(color: on ? C.accent : C.line2, width: 1),
           ),
           child: Column(
@@ -915,9 +955,7 @@ class _SkillCard extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
         child: Column(
@@ -954,16 +992,21 @@ class _SkillCard extends StatelessWidget {
             if (n.note.isNotEmpty)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: const BoxDecoration(color: P.blueSoft, borderRadius: cardRadius),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                decoration: const BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: P.line),
+                    bottom: BorderSide(color: P.line),
+                  ),
+                ),
                 child: Text(
                   n.note,
-                  style: const TextStyle(fontSize: 13.5, color: C.ink, height: 1.7),
+                  style: const TextStyle(fontSize: 14, color: P.ink, height: 1.8),
                 ),
               )
             else
               const Text(
-                '这个节点没有备注。',
+                '这个节点没留备注，悄悄走过去了。',
                 style: TextStyle(fontSize: 12.5, color: C.hint),
               ),
             const SizedBox(height: 20),
@@ -982,7 +1025,7 @@ class _SkillCard extends StatelessWidget {
                             autofocus: true,
                             maxLines: 4,
                             minLines: 1,
-                            decoration: const InputDecoration(hintText: '写点什么'),
+                            decoration: const InputDecoration(hintText: '补一句吧'),
                           ),
                           actions: [
                             TextButton(
@@ -1004,7 +1047,6 @@ class _SkillCard extends StatelessWidget {
                     child: Container(
                       height: 44,
                       decoration: BoxDecoration(
-                        borderRadius: cardRadius,
                         border: Border.all(color: C.line2, width: 1),
                       ),
                       child: const Center(
@@ -1022,12 +1064,11 @@ class _SkillCard extends StatelessWidget {
                   child: Container(
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
-                    decoration: BoxDecoration(
-                      color: P.blueSoft,
-                      borderRadius: cardRadius,
+                    decoration: const BoxDecoration(
+                      color: P.roseSoft,
                     ),
                     child: const Center(
-                      child: Text('删除节点', style: TextStyle(fontSize: 12.5, color: C.ink2)),
+                      child: Text('删除节点', style: TextStyle(fontSize: 12.5, color: C.danger)),
                     ),
                   ),
                 ),
@@ -1043,9 +1084,7 @@ class _SkillCard extends StatelessWidget {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: P.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      shape: sheetShape,
       builder: (ctx) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         child: Column(
@@ -1066,11 +1105,11 @@ class _SkillCard extends StatelessWidget {
                 final v = await showDialog<String>(
                   context: context,
                   builder: (dctx) => AlertDialog(
-                    title: const Text('最近一次动态'),
+                    title: const Text('最近在忙什么'),
                     content: TextField(
                       controller: c,
                       autofocus: true,
-                      decoration: const InputDecoration(hintText: '比如 跑通 RAG 检索'),
+                      decoration: const InputDecoration(hintText: '比如 第一次完整跑通了一遍'),
                     ),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(dctx), child: const Text('取消')),
@@ -1110,10 +1149,6 @@ class _SkillCard extends StatelessWidget {
   }
 
   Widget _handleBar() {
-    return Container(
-      width: 36,
-      height: 4,
-      decoration: BoxDecoration(color: C.line2, borderRadius: BorderRadius.circular(2)),
-    );
+    return Container(width: 36, height: 3, color: C.line2);
   }
 }

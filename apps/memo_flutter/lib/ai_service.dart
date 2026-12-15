@@ -20,8 +20,8 @@ class AiService {
     String? userText,
   }) async {
     // 先检查再组装，省得没配 Key 时白算一遍上下文。
-    if (!_client.hasKey) throw const AiException('还没有配置 DeepSeek 的 API Key');
-    if (history.isEmpty) throw const AiException('说点什么吧');
+    if (!_client.hasKey) throw const AiException('还没配好 DeepSeek 的 API Key，配好了才能聊哦');
+    if (history.isEmpty) throw const AiException('先说句话吧');
 
     final ctx = AiContextBuilder.build(
       store: store,

@@ -77,7 +77,7 @@ class Store extends ChangeNotifier {
     return Entry(
       id: 'guide-entry',
       ts: DateTime.now(),
-      text: '写下此刻的想法，点开这一条可以编辑或删除。',
+      text: '这是小王子替你留的示例，点开可以改，也能删掉。',
       tag: '想法',
     );
   }
@@ -86,7 +86,7 @@ class Store extends ChangeNotifier {
     final now = DateTime.now();
     return Skill(
       id: 'guide-skill',
-      name: '想练的一项能力',
+      name: '想慢慢养大的一点本事',
       percent: 20,
       note: '',
       nodes: [
@@ -94,7 +94,7 @@ class Store extends ChangeNotifier {
           id: 'guide-node',
           date: DateTime(now.year, now.month, now.day),
           level: 1,
-          note: '点标题看全部节点；长按可改这项',
+          note: '点标题翻看一路的节点，长按能改这项',
         ),
       ],
     );
@@ -103,7 +103,7 @@ class Store extends ChangeNotifier {
   Todo _guideTodo() {
     return Todo(
       id: 'guide-todo',
-      text: '左滑可以编辑或删除这一项；点左边圆圈表示做完',
+      text: '点左边的小圆圈就算做完；左滑能改、能删',
       createdAt: DateTime.now(),
     );
   }

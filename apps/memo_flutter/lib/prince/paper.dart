@@ -88,7 +88,6 @@ class PrinceTextTabs extends StatelessWidget {
                   height: 2,
                   decoration: BoxDecoration(
                     color: P.brown,
-                    borderRadius: BorderRadius.circular(1),
                   ),
                 ),
               ],

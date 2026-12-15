@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// 插画
@@ -27,10 +29,28 @@ class PrinceArt extends StatelessWidget {
     this.alignment = Alignment.center,
   });
 
-  /// 三张正式插画
+  /// 插画（来自两套水彩素材，全部透明底）
   static const hero = 'assets/prince/hero.png';
   static const rose = 'assets/prince/rose.png';
   static const planet = 'assets/prince/planet.png';
+
+  /// 贴纸总集里裁出的元素（tools/sheet_assets.py）
+  static const fox = 'assets/prince/fox.png';
+  static const princeFox = 'assets/prince/prince_fox_sit.png';
+  static const princeHugFox = 'assets/prince/prince_hug_fox.png';
+  static const domeRose = 'assets/prince/dome_rose.png';
+  static const wateringCan = 'assets/prince/watering_can.png';
+  static const sheep = 'assets/prince/sheep.png';
+  static const moon = 'assets/prince/moon.png';
+  static const stamp = 'assets/prince/stamp.png';
+  static const scarf = 'assets/prince/scarf.png';
+  static const crown = 'assets/prince/crown.png';
+  static const shootingStar = 'assets/prince/stars.png';
+  static const cloud = 'assets/prince/cloud.png';
+  static const bookOpen = 'assets/prince/book_open.png';
+  static const bookClosed = 'assets/prince/book_closed.png';
+  static const sheepSleep = 'assets/prince/sheep_sleep.png';
+  static const plane = 'assets/prince/plane.png';
 
   @override
   Widget build(BuildContext context) {
@@ -54,11 +74,15 @@ class PrincePageHead extends StatelessWidget {
   final double height;
   final Widget? footer;
 
+  /// 右上角浮一朵小云：和星点一起把页头的留白变成一小片天空
+  final bool cloud;
+
   const PrincePageHead({
     super.key,
     required this.asset,
     this.height = 176,
     this.footer,
+    this.cloud = false,
   });
 
   @override
@@ -79,6 +103,12 @@ class PrincePageHead extends StatelessWidget {
                   filterQuality: FilterQuality.medium,
                 ),
               ),
+              if (cloud)
+                const Positioned(
+                  top: 12,
+                  right: 14,
+                  child: Opacity(opacity: 0.85, child: PrinceArt(PrinceArt.cloud, height: 20)),
+                ),
               // 星点浮在画的留白里，颜色跟着金/玫瑰走
               const Positioned(top: 6, left: 12, child: PrinceStar(size: 9, color: Color(0xFFEBCB93))),
               const Positioned(top: 34, left: 52, child: PrinceStar(size: 6, color: Color(0xFFEBCB93))),
@@ -137,6 +167,70 @@ class PrinceStar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(size: Size(size, size), painter: _StarPainter(color));
   }
+}
+
+/// 小狐狸走过留下的一串小脚印：四枚掌印沿着弧线排开，越走越淡越小。
+/// 画在纸上、不当控件用，所以包了一层 [IgnorePointer]。
+class PrincePawTrail extends StatelessWidget {
+  final double width;
+  final double height;
+  final Color color;
+  const PrincePawTrail({
+    super.key,
+    this.width = 54,
+    this.height = 36,
+    this.color = const Color(0xFFE3D2B4),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: CustomPaint(
+        size: Size(width, height),
+        painter: _PawPainter(color),
+      ),
+    );
+  }
+}
+
+class _PawPainter extends CustomPainter {
+  final Color color;
+  _PawPainter(this.color);
+
+  // (x, y, 大小比例, 旋转角)：从右上往左下走
+  static const _steps = [
+    (0.80, 0.14, 0.26, 0.55),
+    (0.52, 0.40, 0.23, 0.22),
+    (0.30, 0.68, 0.19, -0.18),
+    (0.58, 0.90, 0.15, -0.42),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final unit = size.shortestSide;
+    for (final s in _steps) {
+      final r = unit * s.$3;
+      canvas.save();
+      canvas.translate(size.width * s.$1, size.height * s.$2);
+      canvas.rotate(s.$4);
+      // 掌垫
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(0, r * 0.3), width: r * 1.1, height: r * 0.86),
+        paint,
+      );
+      // 三枚趾点
+      for (final a in const [-0.72, 0.0, 0.72]) {
+        final dx = math.sin(a) * r * 0.6;
+        final dy = -math.cos(a) * r * 0.62 + r * 0.02;
+        canvas.drawCircle(Offset(dx, dy), r * 0.21, paint);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PawPainter old) => old.color != color;
 }
 
 class _StarPainter extends CustomPainter {

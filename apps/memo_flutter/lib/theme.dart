@@ -145,7 +145,7 @@ ThemeData buildTheme() {
       backgroundColor: C.paper2,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: princeRadius),
+      shape: RoundedRectangleBorder(),
       titleTextStyle: TextStyle(fontSize: 16, color: C.ink, fontWeight: FontWeight.w600),
       contentTextStyle: TextStyle(fontSize: 13.5, color: C.ink2, height: 1.6),
     ),
@@ -153,16 +153,14 @@ ThemeData buildTheme() {
       backgroundColor: C.paper2,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: RoundedRectangleBorder(),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: C.ink,
       contentTextStyle: const TextStyle(fontSize: 13, color: Colors.white),
       behavior: SnackBarBehavior.floating,
       elevation: 0,
-      shape: const RoundedRectangleBorder(borderRadius: princeRadiusSm),
+      shape: const RoundedRectangleBorder(),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
