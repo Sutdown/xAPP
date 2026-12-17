@@ -5,8 +5,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../exporter.dart';
-import '../fmt.dart';
+import '../export_all.dart';
 import '../models.dart';
 import '../prince/art.dart';
 import '../prince/card.dart';
@@ -49,7 +48,7 @@ class MePage extends StatelessWidget {
             const SizedBox(height: 2),
             PrinceTile(PrinceGlyph.person, '编辑个人资料', onTap: () => _editProfile(context)),
             PrinceTile(PrinceGlyph.spark, '检查更新', onTap: () => _checkUpdates(context)),
-            PrinceTile(PrinceGlyph.download, '导出备份', onTap: () => _export(context)),
+            PrinceTile(PrinceGlyph.download, '导出全部内容', onTap: () => _export(context)),
             PrinceTile(
               PrinceGlyph.trash,
               '清空数据',
@@ -433,24 +432,7 @@ class MePage extends StatelessWidget {
     await UpdateService.checkAndNotify(context, force: true);
   }
 
-  Future<void> _export(BuildContext context) async {
-    final name = 'trace-backup-${fmtDate(DateTime.now())}.json';
-    final r = await exportTextFile(
-      store.exportJson(),
-      name,
-      mimeType: 'application/json',
-      subject: 'Trace 备份',
-    );
-    if (!context.mounted) return;
-    final msg = r.fileWritten
-        ? '备份好啦：$name，在分享面板里选「保存到文件」'
-        : r.shared
-            ? '开始下载啦：$name'
-            : '备份没成功，JSON 已经放进剪贴板啦';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
-    );
-  }
+  Future<void> _export(BuildContext context) => exportAllContent(context, store);
 
   Future<void> _reset(BuildContext context) async {
     final ok = await showDialog<bool>(

@@ -402,33 +402,125 @@ class Store extends ChangeNotifier {
         'profile': profile.toJson(),
       });
 
-  /// 导出全部日记为 Markdown：按天倒序，天内按时间倒序
+  /// 导出全部内容为一份 Markdown：我 / 种下 / 记录 / 生长。
+  /// Markdown 最轻：一个纯文本文件，手机自带查看器、备忘录、网盘都能直接打开，
+  /// 也能随时复制到别处，不必为备份单独维护一套 JSON 解析。
   String exportMarkdown() {
-    final all = [...entries]..sort((a, b) => b.ts.compareTo(a.ts));
     final b = StringBuffer();
     final now = DateTime.now();
-    b.writeln('# Trace · 全部日记');
+    b.writeln('# Trace · 我的小本子');
     b.writeln();
-    b.writeln('导出时间：${fmtStamp(now)}　·　共 ${all.length} 条');
+    b.writeln(
+      '导出时间：${fmtStamp(now)}　·　记录 ${entries.length} 条 · 种下 ${todos.length} 件 · 生长 ${skills.length} 项',
+    );
     b.writeln();
 
-    String lastDay = '';
-    for (final e in all) {
-      final day = '${e.ts.year} 年 ${e.ts.month} 月 ${e.ts.day} 日';
-      if (day != lastDay) {
-        b.writeln('## $day');
-        b.writeln();
-        lastDay = day;
-      }
-      final hm =
-          '${e.ts.hour.toString().padLeft(2, '0')}:${e.ts.minute.toString().padLeft(2, '0')}';
-      final body = e.text.replaceAll('\n', '\n  ');
-      b.writeln('- **$hm** `${e.tag}`');
-      b.writeln('  $body');
+    final p = profile;
+    final hasProfile = [p.name, p.motto, p.site, p.city, p.field].any((e) => e.isNotEmpty);
+    if (hasProfile) {
+      b.writeln('## 我');
       b.writeln();
+      if (p.name.isNotEmpty) b.writeln('- 名字：${p.name}');
+      if (p.motto.isNotEmpty) b.writeln('- 座右铭：${p.motto}');
+      if (p.city.isNotEmpty) b.writeln('- 城市：${p.city}');
+      if (p.field.isNotEmpty) b.writeln('- 方向：${p.field}');
+      if (p.site.isNotEmpty) b.writeln('- 个人网站：${p.site}');
+      b.writeln();
+    }
+
+    // ---- 种下 ----
+    b.writeln('## 种下');
+    b.writeln();
+    if (todos.isEmpty) {
+      b.writeln('（还没有种下什么）');
+      b.writeln();
+    } else {
+      final open = todos.where((t) => !t.done).toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final done = todos.where((t) => t.done).toList()
+        ..sort((a, b) => (b.doneAt ?? b.createdAt).compareTo(a.doneAt ?? a.createdAt));
+      if (open.isNotEmpty) {
+        b.writeln('### 还没打勾 · ${open.length}');
+        b.writeln();
+        for (final t in open) {
+          b.writeln('- [ ] ${t.text}（种于 ${fmtStamp(t.createdAt)}）');
+        }
+        b.writeln();
+      }
+      if (done.isNotEmpty) {
+        b.writeln('### 已经打勾 · ${done.length}');
+        b.writeln();
+        for (final t in done) {
+          final d = t.doneAt;
+          final donePart = d == null ? '' : '，收了 ${fmtStamp(d)}';
+          b.writeln('- [x] ${t.text}（种于 ${fmtStamp(t.createdAt)}$donePart）');
+        }
+        b.writeln();
+      }
+    }
+
+    // ---- 记录 ----
+    b.writeln('## 记录');
+    b.writeln();
+    final all = [...entries]..sort((a, b) => b.ts.compareTo(a.ts));
+    if (all.isEmpty) {
+      b.writeln('（还没有写下什么）');
+      b.writeln();
+    } else {
+      String lastDay = '';
+      for (final e in all) {
+        final day = '${e.ts.year} 年 ${e.ts.month} 月 ${e.ts.day} 日 ${_weekCn(e.ts)}';
+        if (day != lastDay) {
+          b.writeln('### $day');
+          b.writeln();
+          lastDay = day;
+        }
+        final hm = '${_pad2(e.ts.hour)}:${_pad2(e.ts.minute)}';
+        final body = e.text.replaceAll('\n', '\n  ');
+        b.writeln('- **$hm** `${e.tag}`');
+        b.writeln('  $body');
+        b.writeln();
+      }
+    }
+
+    // ---- 生长 ----
+    b.writeln('## 生长');
+    b.writeln();
+    if (skills.isEmpty) {
+      b.writeln('（还没有开始养什么）');
+      b.writeln();
+    } else {
+      for (final s in skills) {
+        b.writeln('### ${s.name} · ${s.percent.clamp(0, 100)}%');
+        b.writeln();
+        if (s.note.isNotEmpty) {
+          b.writeln('最近：${s.note}');
+          b.writeln();
+        }
+        final ns = [...s.nodes]..sort((a, b) => a.date.compareTo(b.date));
+        if (ns.isEmpty) {
+          b.writeln('（还没冒芽）');
+        } else {
+          for (final n in ns) {
+            final tag = n.isBig ? '里程碑' : '推进';
+            final note = n.note.isEmpty ? '' : ' — ${n.note}';
+            b.writeln(
+              '- ${n.date.year}-${_pad2(n.date.month)}-${_pad2(n.date.day)} ${_weekCn(n.date)} · $tag$note',
+            );
+          }
+        }
+        b.writeln();
+      }
     }
     return b.toString();
   }
+}
+
+String _pad2(int v) => v.toString().padLeft(2, '0');
+
+String _weekCn(DateTime d) {
+  const names = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  return names[(d.weekday - 1).clamp(0, 6)];
 }
 
 String fmtStamp(DateTime t) {

@@ -1,26 +1,31 @@
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
+import '../export_all.dart';
 import '../fmt.dart';
 import '../prince/art.dart';
+import '../prince/icon.dart';
 import '../prince/paper.dart';
 import '../prince/theme.dart';
 import '../settings.dart';
+import '../store.dart';
 import '../theme.dart';
 
 /// 设置
 ///
-/// 只放「从哪开始」和「怎么看」两类。导出备份、清空数据仍然留在
-/// 「我的信息」—— 那边有头像和资料，是同一个上下文；两部分都摆进这里，
-/// 人就会分不清「改显示」和「动数据」哪一下是安全的。
+/// 放「从哪开始」「怎么看」和「怎么把它带走」三类。导出与记录页底部、
+/// 侧栏的导出是同一个入口（[exportAllContent]）—— 不管从哪点，带走的都是
+/// 整本小本子（我 / 种下 / 记录 / 生长），不会出现「这边只导日记、那边只导 JSON」的分裂。
 ///
 /// 版式是纸面排版：不加白卡外壳，分组靠暖棕眉题 + 1px 细线，
 /// 选项用文字页签（暖棕短横线标选中），和记录页、底栏是同一套语法。
 class SettingsPage extends StatelessWidget {
-  /// 与 pubspec.yaml 的 version 同步
-  static const _version = '1.0.0+6';
+  final Store store;
 
-  const SettingsPage({super.key});
+  /// 与 pubspec.yaml 的 version 同步
+  static const _version = '1.1.0+7';
+
+  const SettingsPage({super.key, required this.store});
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +92,12 @@ class SettingsPage extends StatelessWidget {
             _row('版本', _value(_version.replaceFirst('+', ' · '))),
             const PrinceHairline(),
             _row('数据', _value('只住在这一台手机里')),
+            const PrinceHairline(),
+            _tapRow(
+              '导出全部内容',
+              '种下、记录、生长，打包成一份 Markdown',
+              () => exportAllContent(context, store),
+            ),
             const SizedBox(height: 30),
             // 页脚一条飘着的围巾，和那句「不经过任何服务器」一起落在纸的末尾
             const Center(
@@ -182,6 +193,41 @@ class SettingsPage extends StatelessWidget {
         v,
         style: const TextStyle(fontSize: 12, color: P.hint, letterSpacing: 0.3),
       );
+
+  /// 点了就执行的一行：标题 + 一句说明，右边一句暖棕「导出 ›」
+  Widget _tapRow(String label, String hint, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 13.5, color: P.ink, letterSpacing: 0.2),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    hint,
+                    style: const TextStyle(fontSize: 10.5, color: P.hint, letterSpacing: 0.2),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Text('导出', style: TextStyle(fontSize: 12, color: P.brown, letterSpacing: 0.3)),
+            const SizedBox(width: 2),
+            const PrinceIcon(PrinceGlyph.chevron, size: 12, color: P.brown, stroke: 1.4),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// 开关：自己画。直角轨道 + 方形滑钮，和纸面页签同一套直角语言，
   /// 不用圆角胶囊，也不跟系统 Switch 抢戏。

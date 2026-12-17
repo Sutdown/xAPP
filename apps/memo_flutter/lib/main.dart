@@ -3,7 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:material_ui/material_ui.dart';
 
-import 'exporter.dart';
+import 'export_all.dart';
 import 'fmt.dart';
 import 'pages/ai_page.dart';
 import 'pages/heat_page.dart';
@@ -90,27 +90,7 @@ class _HomeState extends State<Home> {
     );
   }
 
-  Future<void> _exportBackup() async {
-    final count = widget.store.entries.length;
-    if (count == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('本子还是空的，没东西可打包'), duration: Duration(seconds: 2)),
-      );
-      return;
-    }
-    final md = widget.store.exportMarkdown();
-    final name = 'trace-${fmtDate(DateTime.now())}.md';
-    final r = await exportTextFile(md, name, subject: 'Trace 备份');
-    if (!mounted) return;
-    final msg = r.fileWritten
-        ? '打包好啦：$name，在分享面板里选「保存到文件」'
-        : r.shared
-            ? '开始下载啦：$name'
-            : '打包没成功，内容已经放进剪贴板啦';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), duration: const Duration(seconds: 3)),
-    );
-  }
+  Future<void> _exportBackup() => exportAllContent(context, widget.store);
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +102,7 @@ class _HomeState extends State<Home> {
         onOpenChat: () => _push('聊聊', AiPage(store: widget.store)),
         onOpenMe: () => _push('我的信息', MePage(store: widget.store)),
         onOpenStats: () => _push('足迹', HeatPage(store: widget.store)),
-        onOpenSettings: () => _push('设置', const SettingsPage()),
+        onOpenSettings: () => _push('设置', SettingsPage(store: widget.store)),
         onCheckUpdate: () => UpdateService.checkAndNotify(context, force: true),
         onExport: _exportBackup,
       ),
@@ -134,7 +114,11 @@ class _HomeState extends State<Home> {
               index: _index,
               children: [
                 TodoPage(store: widget.store),
-                JournalPage(store: widget.store),
+                JournalPage(
+                  store: widget.store,
+                  // 记录页只摊开近一个月；更早的日记去「足迹」里按月翻
+                  onOpenStats: () => _push('足迹', HeatPage(store: widget.store)),
+                ),
                 SkillsPage(store: widget.store),
               ],
             ),

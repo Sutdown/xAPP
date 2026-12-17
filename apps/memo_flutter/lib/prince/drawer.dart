@@ -96,7 +96,7 @@ class TraceDrawer extends StatelessWidget {
                       ),
                       _entry(
                         PrinceGlyph.download,
-                        '导出备份',
+                        '导出全部内容',
                         onTap: () {
                           Navigator.pop(context);
                           onExport();
