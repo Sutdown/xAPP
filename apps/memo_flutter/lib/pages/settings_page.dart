@@ -89,7 +89,8 @@ class SettingsPage extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             const PrinceOverline('关于这本小书'),
-            _row('版本', _value(_version.replaceFirst('+', ' · '))),
+            // 只展示给用户看的语义版本；「+7」构建号留在 _version 里供 Android 判断升级
+            _row('版本', _value(_version.split('+').first)),
             const PrinceHairline(),
             _row('数据', _value('只住在这一台手机里')),
             const PrinceHairline(),
