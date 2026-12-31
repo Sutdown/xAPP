@@ -1,7 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'export_all.dart';
 import 'fmt.dart';
@@ -92,6 +94,25 @@ class _HomeState extends State<Home> {
 
   Future<void> _exportBackup() => exportAllContent(context, widget.store);
 
+  Future<void> _openBlog() async {
+    final uri = Uri.parse('https://sutdown.github.io/');
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView,
+        webOnlyWindowName: kIsWeb ? '_self' : null,
+      );
+      if (launched) return;
+    } catch (_) {
+      // 启动浏览器失败时在 Trace 中提示，保留当前页面。
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('暂时打不开 Sutdown 博客，请稍后再试')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -100,6 +121,7 @@ class _HomeState extends State<Home> {
       drawer: TraceDrawer(
         store: widget.store,
         onOpenChat: () => _push('聊聊', AiPage(store: widget.store)),
+        onOpenBlog: _openBlog,
         onOpenMe: () => _push('我的信息', MePage(store: widget.store)),
         onOpenStats: () => _push('足迹', HeatPage(store: widget.store)),
         onOpenSettings: () => _push('设置', SettingsPage(store: widget.store)),

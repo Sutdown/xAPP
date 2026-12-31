@@ -28,6 +28,9 @@ enum PrinceGlyph {
   /// 我
   person,
 
+  /// 观察 / 资讯
+  globe,
+
   plus,
   check,
   back,
@@ -182,6 +185,12 @@ class _PrincePainter extends CustomPainter {
       case PrinceGlyph.plus:
         canvas.drawLine(const Offset(12, 5.6), const Offset(12, 18.4), line);
         canvas.drawLine(const Offset(5.6, 12), const Offset(18.4, 12), line);
+        break;
+
+      case PrinceGlyph.globe:
+        canvas.drawCircle(const Offset(12, 12), 8.2, line);
+        canvas.drawOval(Rect.fromCenter(center: const Offset(12, 12), width: 8.4, height: 16.4), line);
+        canvas.drawLine(const Offset(3.8, 12), const Offset(20.2, 12), line);
         break;
 
       case PrinceGlyph.check:

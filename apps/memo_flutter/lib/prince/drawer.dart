@@ -16,10 +16,11 @@ import '../store.dart';
 /// 星球只留在「生长」页页头 —— 每页各有一个意象，不重复。
 /// 内容顺序按"由近及远"排：先是我（狐狸、名字），再是近四个月的行动量
 /// （4 个月的迷你月历排成一行，点进去看按月 / 按年统计），最后是入口
-/// （聊聊 / 我的信息 / 设置 / 检查更新 / 导出）。
+/// （聊聊 / Sutdown 博客 / 我的信息 / 设置 / 检查更新 / 导出）。
 class TraceDrawer extends StatelessWidget {
   final Store store;
   final VoidCallback onOpenChat;
+  final VoidCallback onOpenBlog;
   final VoidCallback onOpenMe;
   final VoidCallback onOpenStats;
   final VoidCallback onOpenSettings;
@@ -30,6 +31,7 @@ class TraceDrawer extends StatelessWidget {
     super.key,
     required this.store,
     required this.onOpenChat,
+    required this.onOpenBlog,
     required this.onOpenMe,
     required this.onOpenStats,
     required this.onOpenSettings,
@@ -68,6 +70,14 @@ class TraceDrawer extends StatelessWidget {
                         onTap: () {
                           Navigator.pop(context);
                           onOpenChat();
+                        },
+                      ),
+                      _entry(
+                        PrinceGlyph.globe,
+                        'Sutdown 博客',
+                        onTap: () {
+                          Navigator.pop(context);
+                          onOpenBlog();
                         },
                       ),
                       _entry(
